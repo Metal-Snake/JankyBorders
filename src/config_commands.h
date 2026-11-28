@@ -17,13 +17,14 @@
 // reading bordersrc. Used by --file/--theme when no instance is running.
 #define BACKGROUND_SERVER_OPT "--background-server"
 
-// Applies the options of an option-list file to settings, line by line.
-// Invalid lines are reported with "<file>:<line>" and skipped. Used when the
-// border service starts with an option-list bordersrc. Returns the combined
-// update mask of the applied lines.
-uint32_t config_apply_option_file(const char* path,
-                                  char* text,
-                                  struct settings* settings);
+// Turns an option list into arguments: one per usable line, "dark:" or
+// "light:" in front for lines in those sections. Invalid lines are reported
+// with "<file>:<line>" and skipped. Returns the number of arguments; free
+// them with config_free_options.
+int config_collect_options(const char* path,
+                           const char* text,
+                           char*** arguments);
+void config_free_options(char** arguments, int count);
 
 // borders --file <path>: resets the running instance to the defaults,
 // applies the file (starting the service in the background if needed) and

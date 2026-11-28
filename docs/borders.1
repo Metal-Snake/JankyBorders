@@ -166,11 +166,22 @@ Once this list is populated, only applications listed here are considered
 for receiving a border.\& If the whitelist is empty (default) it is inactive.\&
 .PP
 .RE
+\fBdark:\fR\fI<option>\fR, \fBlight:\fR\fI<option>\fR
+.RS 4
+Sets an option only for dark or for light mode, e.\&g.\& dark:active_color=0xff89b4fa.\&
+borders follows the macOS appearance and switches immediately, also when
+macOS changes the mode automatically.\& Only appearance options can depend
+on the mode: \fIstyle\fR, \fIwidth\fR, \fIactive_color\fR, \fIinactive_color\fR,
+\fIbackground_color\fR, \fIorder\fR, \fIposition\fR and \fIcorner_fill\fR.\& In files, use
+the [dark] and [light] sections instead (see CONFIGURATION FILES).\&
+.PP
+.RE
 \fBreset\fR
 .RS 4
 Resets all options to their defaults before the options that follow it
-are applied, including \fIblacklist\fR, \fIwhitelist\fR, \fIactive_only\fR and the
-per\-window settings made with \fBapply\-to\fR.\& For example, borders reset
+are applied, including \fIblacklist\fR, \fIwhitelist\fR, \fIactive_only\fR, the
+dark and light mode options and the per\-window settings made with
+\fBapply\-to\fR.\& For example, borders reset
 width=3.\&0 leaves a border with the default colors and a width of 3.\&0.\&
 .PP
 .RE
@@ -257,6 +268,26 @@ active_color=glow(0xff00ffd5)
 blacklist="Leader Key,CleanShot"
 .PP
 .RE
+Options can depend on the macOS appearance: lines after a \fB[dark]\fR or
+\fB[light]\fR line only apply in that mode, lines before the first section in
+both.\& Example:
+.PP
+.RS 4
+style=round 
+.br
+width=6.\&0 
+.br
+[dark] 
+.br
+active_color=0xff89b4fa 
+.br
+[light] 
+.br
+active_color=0xff1e66f5
+.PP
+.RE
+Unknown sections are reported and their lines ignored.\&
+.PP
 A \fBscript in the old format\fR is a shell script that calls \fBborders\fR itself,
 as in upstream JankyBorders; a file counts as one when its first line starts
 with #!\& or when it contains \fBborders\fR as a command.\& borders never runs it,

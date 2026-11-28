@@ -2,6 +2,7 @@
 #include "active_only.h"
 #include "border.h"
 #include "hashtable.h"
+#include "mode_options.h"
 #include <errno.h>
 #include <math.h>
 #include <stdarg.h>
@@ -469,6 +470,23 @@ static uint32_t parse_settings_internal(struct settings* settings,
         update_mask |= BORDER_UPDATE_MASK_ADAPTIVE;
       }
     }
+    else if (mode_option_split(arguments[i], NULL, NULL)) {
+      // dark:<option> / light:<option> is only checked here; the message
+      // handler stores it and applies it while that mode is active.
+      const char* option = NULL;
+      mode_option_split(arguments[i], NULL, &option);
+      if (!global_controls) {
+        // not for a single window
+      } else if (!mode_option_is_allowed(option)) {
+        parse_warn('?', "'%s' cannot depend on dark or light mode", option);
+      } else {
+        struct settings check = *settings;
+        char* inner = (char*)option;
+        if (parse_settings_internal(&check, 1, &inner, true)) {
+          update_mask |= BORDER_UPDATE_MASK_SETTING;
+        }
+      }
+    }
     else if (strcmp(arguments[i], "reset") == 0) {
       // Resetting to the defaults happens in the message handler, which owns
       // the default settings and the per-window overrides.
@@ -525,6 +543,7 @@ bool parse_settings_contains_global_control(int count, char** arguments) {
   for (int i = 0; i < count; ++i) {
     bool enabled = false;
     if (arguments[i] && strcmp(arguments[i], "reset") == 0) return true;
+    if (mode_option_split(arguments[i], NULL, NULL)) return true;
     if (active_only_parse_argument(arguments[i], &enabled)) return true;
     if (arguments[i]
         && str_starts_with(arguments[i], "adaptive_color=")) return true;

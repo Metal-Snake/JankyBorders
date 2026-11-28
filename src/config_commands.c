@@ -1,6 +1,7 @@
 #include "config_commands.h"
 #include "config_file.h"
 #include "config_convert.h"
+#include "mode_options.h"
 #include "mach.h"
 #include "parse.h"
 #include "misc/helpers.h"
@@ -28,17 +29,27 @@ static void config_location(char* buffer,
   snprintf(buffer, size, "%s:%d", name, line_number);
 }
 
-// Parses one option line into settings. Returns the update mask, which is 0
-// for an unusable line; parse_settings has then already printed a warning
-// that names the file and line.
-static uint32_t config_apply_line(const struct config_line* line,
+// Turns one line of an option list into an argument ("dark:" or "light:"
+// in front for lines in those sections) and checks it against settings.
+// Returns the argument (to be freed) or NULL for an unusable line; the
+// parser has then already printed a warning naming the file and line.
+static char* config_line_argument(const struct config_line* line,
                                   const char* path,
                                   struct settings* settings) {
   char location[PATH_MAX + 16];
   config_location(location, sizeof(location), path, line->line_number);
 
+  if (line->section == CONFIG_SECTION_UNKNOWN_HEADER) {
+    if (!g_parse_quiet) {
+      printf("[?] Borders: %s: unknown section '%s' (only [dark] and [light] "
+             "exist), its options are ignored\n", location, line->text);
+    }
+    return NULL;
+  }
+  if (line->section == CONFIG_SECTION_UNKNOWN) return NULL;
+
   // Loading a file always starts from the defaults, so "reset" is implied.
-  if (strcmp(line->text, "reset") == 0) return 0;
+  if (strcmp(line->text, "reset") == 0) return NULL;
   // A file describes the whole appearance; per-window settings need window
   // ids that only exist at runtime.
   if (strncmp(line->text, "apply-to=", strlen("apply-to=")) == 0) {
@@ -46,26 +57,63 @@ static uint32_t config_apply_line(const struct config_line* line,
       printf("[?] Borders: %s: apply-to is not supported in files\n",
              location);
     }
-    return 0;
+    return NULL;
   }
+
+  const char* prefix = line->section == CONFIG_SECTION_DARK
+                       ? MODE_OPTION_DARK_PREFIX
+                       : line->section == CONFIG_SECTION_LIGHT
+                         ? MODE_OPTION_LIGHT_PREFIX
+                         : "";
+  size_t size = strlen(prefix) + strlen(line->text) + 1;
+  char* argument = malloc(size);
+  if (!argument) return NULL;
+  snprintf(argument, size, "%s%s", prefix, line->text);
 
   g_parse_warning_context = location;
-  char* argument = line->text;
   uint32_t mask = parse_settings(settings, 1, &argument);
   g_parse_warning_context = NULL;
-  return mask;
+  if (!mask) {
+    free(argument);
+    return NULL;
+  }
+  return argument;
 }
 
-uint32_t config_apply_option_file(const char* path,
-                                  char* text,
-                                  struct settings* settings) {
+int config_collect_options(const char* path,
+                           const char* text,
+                           char*** arguments) {
+  *arguments = NULL;
+  char* copy = strdup(text);
+  if (!copy) return 0;
   struct config_line lines[CONFIG_FILE_MAX_LINES];
-  int count = config_text_split(text, lines, CONFIG_FILE_MAX_LINES);
-  uint32_t mask = 0;
-  for (int i = 0; i < count; ++i) {
-    mask |= config_apply_line(&lines[i], path, settings);
+  int count = config_text_split(copy, lines, CONFIG_FILE_MAX_LINES);
+
+  char** collected = calloc((size_t)count + 1, sizeof(char*));
+  int collected_count = 0;
+  struct settings check_settings = g_settings;
+  for (int i = 0; collected && i < count; ++i) {
+    char* argument = config_line_argument(&lines[i], path, &check_settings);
+    if (argument) collected[collected_count++] = argument;
   }
-  return mask;
+  free(copy);
+  *arguments = collected;
+  return collected_count;
+}
+
+void config_free_options(char** arguments, int count) {
+  for (int i = 0; arguments && i < count; ++i) free(arguments[i]);
+  free(arguments);
+}
+
+// Number of lines in an option list (comments and empty lines excluded).
+static int config_count_lines(const char* text) {
+  char* copy = strdup(text);
+  if (!copy) return 0;
+  struct config_line lines[CONFIG_FILE_MAX_LINES];
+  int count = config_text_split(copy, lines, CONFIG_FILE_MAX_LINES);
+  free(copy);
+  return count;
 }
 
 static bool config_send(mach_port_t port, int count, char** arguments) {
@@ -128,33 +176,27 @@ static mach_port_t config_service_port(void) {
 static int config_apply_options(const char* location_path,
                                 const char* options_text,
                                 const char* given_path) {
-  char* text = strdup(options_text);
-  mach_port_t port = text ? config_service_port() : MACH_PORT_NULL;
+  mach_port_t port = config_service_port();
   if (!port) {
     fprintf(stderr, "[!] Borders: could not start the border service\n");
-    free(text);
     return EXIT_FAILURE;
   }
 
-  // Validate the lines here, so the warnings appear in the terminal, and
-  // send reset plus all usable options as one update.
-  struct config_line lines[CONFIG_FILE_MAX_LINES];
-  int count = config_text_split(text, lines, CONFIG_FILE_MAX_LINES);
-  char* arguments[CONFIG_FILE_MAX_LINES + 1];
-  int argument_count = 0;
-  arguments[argument_count++] = "reset";
-
-  struct settings validation_settings = g_settings;
-  for (int i = 0; i < count; ++i) {
-    if (config_apply_line(&lines[i], location_path, &validation_settings)) {
-      arguments[argument_count++] = lines[i].text;
-    }
+  // Check the lines here, so the warnings appear in the terminal, and send
+  // reset plus all usable options (both modes) as one update.
+  char** options = NULL;
+  int option_count = config_collect_options(location_path, options_text,
+                                            &options);
+  char** arguments = calloc((size_t)option_count + 1, sizeof(char*));
+  int status = EXIT_FAILURE;
+  if (arguments) {
+    arguments[0] = "reset";
+    for (int i = 0; i < option_count; ++i) arguments[i + 1] = options[i];
+    if (config_send(port, option_count + 1, arguments)) status = EXIT_SUCCESS;
   }
-  int status = config_send(port, argument_count, arguments)
-               ? EXIT_SUCCESS
-               : EXIT_FAILURE;
+  free(arguments);
+  config_free_options(options, option_count);
   mach_port_deallocate(mach_task_self(), port);
-  free(text);
   if (status != EXIT_SUCCESS) {
     fprintf(stderr, "[!] Borders: failed to apply '%s'\n", given_path);
   }
@@ -405,18 +447,12 @@ static char* config_check_file(const char* path,
   char* options = config_read_options(path, given_path, was_script);
   if (!options) return NULL;
 
-  char* copy = strdup(options);
-  struct config_line lines[CONFIG_FILE_MAX_LINES];
-  int count = copy ? config_text_split(copy, lines, CONFIG_FILE_MAX_LINES)
-                   : 0;
-  struct settings check_settings = g_settings;
-  int valid = 0;
+  int count = config_count_lines(options);
+  char** collected = NULL;
   g_parse_quiet = true;
-  for (int i = 0; i < count; ++i) {
-    if (config_apply_line(&lines[i], path, &check_settings)) valid++;
-  }
+  int valid = config_collect_options(path, options, &collected);
   g_parse_quiet = false;
-  free(copy);
+  config_free_options(collected, valid);
 
   if (count > 0 && valid == 0) {
     fprintf(stderr, "[!] Borders: '%s' contains no valid options; nothing "

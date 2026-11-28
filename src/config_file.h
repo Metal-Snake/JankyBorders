@@ -21,9 +21,20 @@
 #define CONFIG_FILE_MAX_SIZE (64 * 1024)
 #define CONFIG_FILE_MAX_LINES 256
 
+// Sections of a theme file: lines after "[dark]" or "[light]" only apply in
+// that mode; lines before the first section apply in both.
+enum config_section {
+  CONFIG_SECTION_NONE,            // before any section header
+  CONFIG_SECTION_DARK,            // after [dark]
+  CONFIG_SECTION_LIGHT,           // after [light]
+  CONFIG_SECTION_UNKNOWN,         // after an unknown [header]
+  CONFIG_SECTION_UNKNOWN_HEADER,  // the unknown header line itself
+};
+
 struct config_line {
   char* text;       // points into the buffer passed to config_text_split
   int line_number;  // 1-based line number in the file
+  enum config_section section;
 };
 
 static inline bool config_is_word_character(char character) {
@@ -88,6 +99,7 @@ static inline int config_text_split(char* text,
 
   int count = 0;
   int line_number = 0;
+  enum config_section section = CONFIG_SECTION_NONE;
   char* cursor = text;
   while (cursor && count < max_lines) {
     line_number++;
@@ -109,6 +121,25 @@ static inline int config_text_split(char* text,
     }
     if (length == 0 || line[0] == '#') continue;
 
+    // Section headers: [dark], [light]; anything else in brackets is
+    // reported once and its lines are ignored.
+    if (line[0] == '[' && line[length - 1] == ']') {
+      if (strcmp(line, "[dark]") == 0) {
+        section = CONFIG_SECTION_DARK;
+        continue;
+      }
+      if (strcmp(line, "[light]") == 0) {
+        section = CONFIG_SECTION_LIGHT;
+        continue;
+      }
+      section = CONFIG_SECTION_UNKNOWN;
+      lines[count].text = line;
+      lines[count].line_number = line_number;
+      lines[count].section = CONFIG_SECTION_UNKNOWN_HEADER;
+      count++;
+      continue;
+    }
+
     // key="value" -> key=value
     char* equals = strchr(line, '=');
     if (equals && equals[1] == '"' && length >= 2 && line[length - 1] == '"'
@@ -119,6 +150,7 @@ static inline int config_text_split(char* text,
 
     lines[count].text = line;
     lines[count].line_number = line_number;
+    lines[count].section = section;
     count++;
   }
   return count;

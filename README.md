@@ -85,6 +85,24 @@ blacklist="Leader Key,CleanShot"
 ```
 
 Invalid lines are reported with file name and line number and skipped.
+
+Colors and other appearance options can follow the macOS dark and light mode.
+Lines after `[dark]` or `[light]` only apply in that mode; borders switches
+immediately when macOS changes the mode:
+```
+style=round
+width=6.0
+
+[dark]
+active_color=0xff89b4fa
+inactive_color=0x55313244
+
+[light]
+active_color=0xff1e66f5
+inactive_color=0x55ccd0da
+```
+On the command line, the same is written as `dark:active_color=...` or
+`light:active_color=...`.
 Shell scripts in the upstream format (files that call `borders` themselves)
 are never run. borders converts them into option lists instead: in place
 with the original kept as `<file>.bak` (`--theme`, or `--file` with `keep`),

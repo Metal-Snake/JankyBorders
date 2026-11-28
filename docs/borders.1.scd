@@ -133,10 +133,19 @@ verification boundary.
 	Once this list is populated, only applications listed here are considered
 	for receiving a border. If the whitelist is empty (default) it is inactive.
 
+*dark:*_<option>_, *light:*_<option>_
+	Sets an option only for dark or for light mode, e.g. dark:active_color=0xff89b4fa.
+	borders follows the macOS appearance and switches immediately, also when
+	macOS changes the mode automatically. Only appearance options can depend
+	on the mode: _style_, _width_, _active_color_, _inactive_color_,
+	_background_color_, _order_, _position_ and _corner_fill_. In files, use
+	the [dark] and [light] sections instead (see CONFIGURATION FILES).
+
 *reset*
 	Resets all options to their defaults before the options that follow it
-	are applied, including _blacklist_, _whitelist_, _active_only_ and the
-	per-window settings made with *apply-to*. For example, borders reset
+	are applied, including _blacklist_, _whitelist_, _active_only_, the
+	dark and light mode options and the per-window settings made with
+	*apply-to*. For example, borders reset
 	width=3.0 leaves a border with the default colors and a width of 3.0.
 
 *--file* _<path>_ [_--keep_ | _--copy_ | _--move_]
@@ -206,6 +215,19 @@ wrapped in double quotes. borders reads it itself and applies it as a whole.
 	hidpi=on ++
 	active_color=glow(0xff00ffd5) ++
 	blacklist="Leader Key,CleanShot"
+
+Options can depend on the macOS appearance: lines after a *[dark]* or
+*[light]* line only apply in that mode, lines before the first section in
+both. Example:
+
+	style=round ++
+	width=6.0 ++
+	[dark] ++
+	active_color=0xff89b4fa ++
+	[light] ++
+	active_color=0xff1e66f5
+
+Unknown sections are reported and their lines ignored.
 
 A *script in the old format* is a shell script that calls *borders* itself,
 as in upstream JankyBorders; a file counts as one when its first line starts

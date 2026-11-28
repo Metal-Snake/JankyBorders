@@ -160,7 +160,34 @@ static void test_reading_and_scripts(void) {
   assert(status == CONFIG_READ_FAILED);
 }
 
+static void test_sections(void) {
+  char text[] =
+      "style=round\n"
+      "[dark]\n"
+      "active_color=0xff89b4fa\n"
+      "[light]\n"
+      "active_color=0xff1e66f5\n"
+      "[evening]\n"
+      "width=9\n"
+      "[dark]\n"
+      "width=4\n";
+  struct config_line lines[16];
+  int count = config_text_split(text, lines, 16);
+  assert(count == 6);
+  assert(strcmp(lines[0].text, "style=round") == 0);
+  assert(lines[0].section == CONFIG_SECTION_NONE);
+  assert(lines[1].section == CONFIG_SECTION_DARK);
+  assert(lines[1].line_number == 3);
+  assert(lines[2].section == CONFIG_SECTION_LIGHT);
+  assert(strcmp(lines[3].text, "[evening]") == 0);
+  assert(lines[3].section == CONFIG_SECTION_UNKNOWN_HEADER);
+  assert(lines[4].section == CONFIG_SECTION_UNKNOWN);
+  assert(strcmp(lines[5].text, "width=4") == 0);
+  assert(lines[5].section == CONFIG_SECTION_DARK);
+}
+
 int main(void) {
+  test_sections();
   test_reading_and_scripts();
   test_settings_values();
   test_script_detection();

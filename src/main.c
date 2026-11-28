@@ -13,6 +13,8 @@
 #include "config_commands.h"
 #include "config_file.h"
 #include "config_convert.h"
+#include "appearance.h"
+#include "mode_options.h"
 #include <stdio.h>
 #include <dlfcn.h>
 
@@ -67,6 +69,11 @@ struct settings g_settings = { .enabled = true,
 
 // The settings borders starts with (before any options), used by "reset".
 static struct settings g_default_settings;
+// The settings without the dark:/light: options; g_settings is this plus
+// the options of the current mode.
+static struct settings g_base_settings;
+static struct mode_options g_mode_options[APPEARANCE_MODE_COUNT];
+static enum appearance_mode g_appearance_mode = APPEARANCE_MODE_LIGHT;
 
 bool g_blacklist_enabled = false;
 struct table g_blacklist;
@@ -95,6 +102,104 @@ static TABLE_COMPARE_FUNC(cmp_blacklist) {
   return strcmp((char*)key_a, (char*)key_b) == 0;
 }
 
+// Applies the stored options of the current mode on top of settings.
+static uint32_t settings_apply_mode(struct settings* settings) {
+  struct mode_options* list = &g_mode_options[g_appearance_mode];
+  bool quiet = g_parse_quiet;
+  g_parse_quiet = true;  // they were checked when they were stored
+  uint32_t mask = parse_settings(settings, list->count, list->options);
+  g_parse_quiet = quiet;
+  return mask;
+}
+
+// Applies options for all windows. "reset" (the last one counts) starts
+// from the defaults and forgets filters, per-window settings and the
+// dark:/light: options; dark:/light: options are stored for their mode;
+// all others change the base settings. result is the base settings plus the
+// options of the current mode.
+static uint32_t settings_apply_global(int count,
+                                      char** arguments,
+                                      bool* was_reset,
+                                      struct settings* result) {
+  int first_option = 0;
+  for (int i = 0; i < count; ++i) {
+    if (strcmp(arguments[i], "reset") == 0) first_option = i + 1;
+  }
+  bool reset = first_option > 0;
+
+  struct settings base = reset ? g_default_settings : g_base_settings;
+  if (reset) {
+    char* clear_filters[] = { "blacklist=", "whitelist=" };
+    parse_settings(&base, 2, clear_filters);
+    for (int mode = 0; mode < APPEARANCE_MODE_COUNT; ++mode) {
+      mode_options_clear(&g_mode_options[mode]);
+    }
+    // Per-window settings (apply-to) belong to the previous appearance.
+    for (int i = 0; i < g_windows.capacity; ++i) {
+      for (struct bucket* bucket = g_windows.buckets[i];
+           bucket;
+           bucket = bucket->next) {
+        struct border* border = bucket->value;
+        if (border) border->setting_override.enabled = false;
+      }
+    }
+  }
+
+  // Store the valid mode options; they take effect below or on a switch.
+  for (int i = first_option; i < count; ++i) {
+    enum appearance_mode mode;
+    const char* option = NULL;
+    if (!mode_option_split(arguments[i], &mode, &option)) continue;
+    struct settings check = base;
+    bool quiet = g_parse_quiet;
+    g_parse_quiet = true;
+    bool valid = parse_settings(&check, 1, &arguments[i]) != 0;
+    g_parse_quiet = quiet;
+    if (valid) mode_options_add(&g_mode_options[mode], option);
+  }
+
+  uint32_t mask = parse_settings(&base, count - first_option,
+                                 arguments + first_option);
+  g_base_settings = base;
+  *result = base;
+  mask |= settings_apply_mode(result);
+  if (was_reset) *was_reset = reset;
+  return mask;
+}
+
+// Applies the options of the current macOS appearance after a switch
+// between dark and light mode.
+static void appearance_apply_current(void) {
+  enum appearance_mode mode = appearance_is_dark() ? APPEARANCE_MODE_DARK
+                                                   : APPEARANCE_MODE_LIGHT;
+  if (mode == g_appearance_mode) return;
+  debug("Appearance changed: %s mode\n",
+        mode == APPEARANCE_MODE_DARK ? "dark" : "light");
+  g_appearance_mode = mode;
+  if (!g_mode_options[APPEARANCE_MODE_DARK].count
+      && !g_mode_options[APPEARANCE_MODE_LIGHT].count) {
+    return;
+  }
+
+  struct settings settings = g_base_settings;
+  settings_apply_mode(&settings);
+  bool recreate = (settings.border_style == BORDER_STYLE_NONE)
+                  != (g_settings.border_style == BORDER_STYLE_NONE);
+  g_settings = settings;
+  if (recreate) {
+    windows_recreate_all_borders(&g_windows);
+    events_schedule_space_refresh();
+  } else {
+    windows_update_all(&g_windows);
+  }
+}
+
+static void appearance_changed(void) {
+  appearance_apply_current();
+  // The preference can lag behind the notification; look again shortly.
+  DELAY_ASYNC_EXEC_ON_MAIN_THREAD(300000, appearance_apply_current();)
+}
+
 static void message_handler(void* data, uint32_t len) {
   char** arguments = NULL;
   int argument_count = 0;
@@ -109,32 +214,31 @@ static void message_handler(void* data, uint32_t len) {
   uint32_t update_mask = 0;
   enum adaptive_color_mode previous_adaptive_mode = g_settings.adaptive_color;
 
-  // "reset" starts from the default settings instead of the current ones;
-  // only the options after the last "reset" are applied on top of them.
+  // Settings for one window (apply-to) work on the current settings and
+  // leave the base and mode options alone.
+  if (parse_settings_apply_target(argument_count, arguments) > 0) {
+    struct settings settings = g_settings;
+    parse_settings(&settings, argument_count, arguments);
+    struct border* border = table_find(&g_windows, &settings.apply_to);
+    if (border) {
+      border->setting_override = settings;
+      border->setting_override.enabled = true;
+      border->needs_redraw = true;
+      border_update(border, true);
+    }
+    free(arguments);
+    return;
+  }
+
+  bool filters_were_enabled = g_blacklist_enabled || g_whitelist_enabled;
+  bool reset = false;
+  struct settings settings;
+  update_mask = settings_apply_global(argument_count, arguments, &reset,
+                                      &settings);
   int first_option = 0;
   for (int i = 0; i < argument_count; ++i) {
     if (strcmp(arguments[i], "reset") == 0) first_option = i + 1;
   }
-  bool reset = first_option > 0;
-
-  struct settings settings = reset ? g_default_settings : g_settings;
-  bool filters_were_enabled = g_blacklist_enabled || g_whitelist_enabled;
-  if (reset) {
-    char* clear_filters[] = { "blacklist=", "whitelist=" };
-    parse_settings(&settings, 2, clear_filters);
-    // Per-window settings (apply-to) belong to the previous appearance.
-    for (int i = 0; i < g_windows.capacity; ++i) {
-      for (struct bucket* bucket = g_windows.buckets[i];
-           bucket;
-           bucket = bucket->next) {
-        struct border* border = bucket->value;
-        if (border) border->setting_override.enabled = false;
-      }
-    }
-  }
-  update_mask = parse_settings(&settings,
-                               argument_count - first_option,
-                               arguments + first_option);
 
   if (reset) {
     // Recreating the helper windows makes every border flicker, so only do
@@ -153,17 +257,7 @@ static void message_handler(void* data, uint32_t len) {
     update_mask |= BORDER_UPDATE_MASK_ADAPTIVE;
   }
 
-  if (settings.apply_to > 0) {
-    struct border* border = table_find(&g_windows, &settings.apply_to);
-    if (border) {
-      border->setting_override = settings;
-      border->setting_override.enabled = true;
-      border->needs_redraw = true;
-      border_update(border, true);
-    }
-    free(arguments);
-    return;
-  } else {
+  {
     g_settings = settings;
     for (int i = 0; i < g_windows.capacity; ++i) {
       struct bucket* bucket = g_windows.buckets[i];
@@ -358,7 +452,11 @@ int main(int argc, char** argv) {
                            && strcmp(argv[1], BACKGROUND_SERVER_OPT) == 0;
   int option_count = background_server ? 0 : argc - 1;
 
-  uint32_t update_mask = parse_settings(&g_settings, option_count, argv + 1);
+  // Check the options on a copy (this prints the warnings); a running
+  // instance gets them sent, otherwise this process applies them below.
+  struct settings validation_settings = g_settings;
+  uint32_t update_mask = parse_settings(&validation_settings, option_count,
+                                        argv + 1);
   mach_port_t server_port = mach_get_bs_port(BS_NAME);
   if (server_port && background_server) {
     mach_port_deallocate(mach_task_self(), server_port);
@@ -372,6 +470,14 @@ int main(int argc, char** argv) {
           " where provided. To modify properties of the running instance"
           " provide them as arguments.\n");
   }
+
+  // This process is the border service from here on.
+  g_appearance_mode = appearance_is_dark() ? APPEARANCE_MODE_DARK
+                                           : APPEARANCE_MODE_LIGHT;
+  g_base_settings = g_settings;
+  g_parse_quiet = true;
+  settings_apply_global(option_count, argv + 1, NULL, &g_settings);
+  g_parse_quiet = false;
 
   // Without options, the appearance comes from the theme set in
   // <config>/borders/config (borders --theme/--file) or else from the
@@ -420,7 +526,13 @@ int main(int argc, char** argv) {
              location);
     }
     if (config_text) {
-      config_apply_option_file(location, config_text, &g_settings);
+      char** options = NULL;
+      int option_count = config_collect_options(location, config_text,
+                                                &options);
+      g_parse_quiet = true;
+      settings_apply_global(option_count, options, NULL, &g_settings);
+      g_parse_quiet = false;
+      config_free_options(options, option_count);
       free(config_text);
     }
   }
@@ -466,6 +578,7 @@ int main(int argc, char** argv) {
   if (!mach_server_begin(&g_mach_server, message_handler)) {
     error("[!] Borders: Failed to start command server\n");
   }
+  appearance_observe(appearance_changed);
 
   #ifdef _YABAI_INTEGRATION
   yabai_register_mach_port(&g_windows);

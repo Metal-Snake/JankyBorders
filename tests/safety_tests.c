@@ -8,6 +8,7 @@
 #include "mach.h"
 #include "misc/helpers.h"
 #include "parse.h"
+#include "mode_options.h"
 
 bool g_blacklist_enabled = false;
 struct table g_blacklist;
@@ -320,6 +321,33 @@ static void test_filter_scope(void) {
   char* reset_override[] = { "reset", "apply-to=42" };
   assert(parse_settings_contains_global_control(2, reset_override));
   assert(!parse_settings_scope_is_valid(2, reset_override));
+
+  // dark:/light: options are only checked by the parser (the message
+  // handler stores them); only appearance options may depend on the mode.
+  struct settings mode_settings = { .border_width = 4.f };
+  char* mode_valid[] = { "dark:width=7", "light:active_color=0xff112233" };
+  assert(parse_settings(&mode_settings, 2, mode_valid)
+         == BORDER_UPDATE_MASK_SETTING);
+  assert(mode_settings.border_width == 4.f);
+  char* mode_invalid[] = { "dark:width=abc" };
+  assert(parse_settings(&mode_settings, 1, mode_invalid) == 0);
+  char* mode_not_allowed[] = { "dark:blacklist=ModeOnlyApp", "light:hidpi=on" };
+  assert(parse_settings(&mode_settings, 2, mode_not_allowed) == 0);
+  assert(!table_find(&g_blacklist, "ModeOnlyApp"));
+  char* mode_override[] = { "dark:width=7", "apply-to=42" };
+  assert(parse_settings_contains_global_control(2, mode_override));
+  assert(!parse_settings_scope_is_valid(2, mode_override));
+
+  enum appearance_mode mode;
+  const char* option = NULL;
+  assert(mode_option_split("light:width=2", &mode, &option));
+  assert(mode == APPEARANCE_MODE_LIGHT && strcmp(option, "width=2") == 0);
+  assert(!mode_option_split("width=2", &mode, &option));
+  struct mode_options list = { 0 };
+  for (int i = 0; i < 40; ++i) assert(mode_options_add(&list, "width=1"));
+  assert(list.count == 40);
+  mode_options_clear(&list);
+  assert(list.count == 0 && !list.options);
 
   char* active_only_override[] = { "active_only=on", "apply-to=42" };
   assert(parse_settings_contains_global_control(2, active_only_override));
