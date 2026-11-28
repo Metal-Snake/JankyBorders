@@ -17,7 +17,7 @@ JankyBorders \- A window border system for macOS
 .PP
 \fBborders \-\-file\fR \fI<path>\fR
 .PP
-\fBborders \-\-theme\fR [\fI<name>\fR]
+\fBborders \-\-theme\fR [\fI<name>\fR | \fI<path>\fR | \fI\-\-clear\fR]
 .PP
 \fBborders \-\-screen\-capture\-status\fR
 .PP
@@ -179,17 +179,17 @@ width=3.\&0 leaves a border with the default colors and a width of 3.\&0.\&
 Loads a configuration file (see CONFIGURATION FILES) into the running
 instance: all options are reset to their defaults and the file is applied.\&
 Invalid lines are reported with the file name and line number and are
-skipped.\& If no instance is running, one is started in the background.\&
+skipped.\& If no instance is running, one is started in the background.\& The
+absolute path is remembered in current\-theme (see FILES), so the file is
+used at the next start as well.\&
 .PP
 .RE
-\fB\-\-theme\fR [\fI<name>\fR]
+\fB\-\-theme\fR [\fI<name>\fR | \fI<path>\fR | \fI\-\-clear\fR]
 .RS 4
-Without a name, lists the themes in $XDG_CONFIG_HOME/borders/themes (or
-$HOME/.\&config/borders/themes) and marks the current one.\& With a name,
-loads that file like \fB\-\-file\fR and makes bordersrc a symbolic link to it,
-so the theme is used at the next start as well.\& A bordersrc that is a
-regular file is never replaced; the theme is then only used until the
-next start.\&
+Without an argument, lists the themes in the themes folder (see FILES)
+and marks the current one.\& With a name, loads that theme like \fB\-\-file\fR
+and remembers the name.\& An absolute path works like \fB\-\-file\fR.\& \fI\-\-clear\fR
+forgets the remembered theme and loads bordersrc again.\&
 .PP
 .RE
 \fB\-\-screen\-capture\-status\fR
@@ -214,9 +214,10 @@ If an instance of \fBborders\fR is already running, subsequent invocations will
 update the existing process with the new arguments.\&
 .PP
 If no instance of \fBborders\fR is running and no arguments are supplied, the
-first configuration file found at $XDG_CONFIG_HOME/borders/bordersrc (when
-XDG_CONFIG_HOME is absolute), $HOME/.\&config/borders/bordersrc, or the legacy
-$HOME/.\&bordersrc path is used (see CONFIGURATION FILES).\&
+remembered theme is used (see FILES).\& Without one, the first configuration
+file found at $XDG_CONFIG_HOME/borders/bordersrc (when XDG_CONFIG_HOME is
+absolute), $HOME/.\&config/borders/bordersrc, or the legacy $HOME/.\&bordersrc
+path is used (see CONFIGURATION FILES).\&
 .PP
 Invalid options are reported and ignored; the valid options of the same call
 or file are still applied.\&
@@ -250,6 +251,28 @@ or when it contains \fBborders\fR as a command.\& Scripts are executed.\& When a
 script is loaded with \fB\-\-file\fR or \fB\-\-theme\fR, the reset is sent before the
 script runs, so the default border can show for a moment.\&
 .PP
+.SH FILES
+.PP
+<config> is $XDG_CONFIG_HOME/borders when XDG_CONFIG_HOME is an absolute
+path, otherwise $HOME/.\&config/borders.\&
+.PP
+\fI<config>/bordersrc\fR
+.RS 4
+The configuration you write yourself, used when no theme is remembered.\&
+.PP
+.RE
+\fI<config>/themes/\fR
+.RS 4
+Theme files for \fB\-\-theme\fR \fI<name>\fR.\&
+.PP
+.RE
+\fI<config>/current\-theme\fR
+.RS 4
+Written by \fB\-\-theme\fR and \fB\-\-file\fR: one line with the theme name or the
+absolute path of the file that is used at the next start.\& If that file no
+longer exists, borders warns and uses bordersrc.\&
+.PP
+.RE
 .SH NOMENCLATURE
 .PP
 \fB<float>\fR

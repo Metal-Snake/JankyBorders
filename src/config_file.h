@@ -117,6 +117,36 @@ static inline int config_text_split(char* text,
   return count;
 }
 
+// Name of the file in <config>/borders that remembers the active theme. It
+// holds one line: a theme name (a file in <config>/borders/themes) or an
+// absolute path.
+#define CONFIG_CURRENT_THEME_FILE "current-theme"
+
+// A theme reference is valid as a name (no '/', not starting with '.') or as
+// an absolute path.
+static inline bool config_theme_reference_is_valid(const char* reference) {
+  if (!reference || !*reference) return false;
+  if (reference[0] == '/') return true;
+  return reference[0] != '.' && !strchr(reference, '/');
+}
+
+// Turns a theme reference into the path of its file: an absolute path is
+// used as it is, a name is looked up in themes_directory. Returns false for
+// an invalid reference or when the result does not fit.
+static inline bool config_theme_reference_path(const char* reference,
+                                               const char* themes_directory,
+                                               char* path,
+                                               size_t path_size) {
+  if (!config_theme_reference_is_valid(reference) || !path || !path_size) {
+    return false;
+  }
+  int length = reference[0] == '/'
+               ? snprintf(path, path_size, "%s", reference)
+               : snprintf(path, path_size, "%s/%s", themes_directory,
+                          reference);
+  return length > 0 && (size_t)length < path_size;
+}
+
 // Reads a whole configuration file into a new zero-terminated buffer that
 // the caller frees. Returns NULL (and sets *too_large) when the file cannot
 // be read or is larger than CONFIG_FILE_MAX_SIZE.

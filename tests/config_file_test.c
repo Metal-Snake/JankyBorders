@@ -53,9 +53,31 @@ static void test_split(void) {
   assert(config_text_split(many, lines, 2) == 2);
 }
 
+static void test_theme_reference(void) {
+  char path[64];
+  assert(config_theme_reference_path("neon", "/themes", path, sizeof(path)));
+  assert(strcmp(path, "/themes/neon") == 0);
+  assert(config_theme_reference_path("/tmp/x.conf", "/themes", path,
+                                     sizeof(path)));
+  assert(strcmp(path, "/tmp/x.conf") == 0);
+
+  // Names must stay inside the themes folder.
+  assert(!config_theme_reference_is_valid(""));
+  assert(!config_theme_reference_is_valid("../bordersrc"));
+  assert(!config_theme_reference_is_valid("sub/theme"));
+  assert(!config_theme_reference_is_valid(".hidden"));
+  assert(!config_theme_reference_path("a/b", "/themes", path, sizeof(path)));
+
+  // Too long for the buffer
+  char small[8];
+  assert(!config_theme_reference_path("neon", "/themes", small,
+                                      sizeof(small)));
+}
+
 int main(void) {
   test_script_detection();
   test_split();
+  test_theme_reference();
   puts("config file tests passed");
   return 0;
 }

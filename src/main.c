@@ -359,15 +359,17 @@ int main(int argc, char** argv) {
           " provide them as arguments.\n");
   }
 
-  // Without options, the appearance comes from bordersrc. An option list is
-  // read right here, before the first borders are drawn; a script is run
-  // once the command server accepts its calls.
+  // Without options, the appearance comes from the remembered theme
+  // (borders --theme/--file) or else from bordersrc. An option list is read
+  // right here, before the first borders are drawn; a script is run once the
+  // command server accepts its calls.
   char config_path[PATH_MAX];
   bool run_config = false;
   if (!update_mask
       && !background_server
-      && find_config_file(config_path, sizeof(config_path),
-                          "borders", "bordersrc")) {
+      && (config_remembered_file(config_path, sizeof(config_path))
+          || find_config_file(config_path, sizeof(config_path),
+                              "borders", "bordersrc"))) {
     char* config_text = config_file_read(config_path, NULL);
     if (config_text && !config_text_is_script(config_text)) {
       // Name the real file in warnings, e.g. the theme bordersrc links to.

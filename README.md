@@ -101,13 +101,15 @@ calls `borders` is executed instead.
 Put configuration files into `$HOME/.config/borders/themes` (or
 `$XDG_CONFIG_HOME/borders/themes`) and switch between them at any time:
 ```bash
-borders --theme          # list the themes, * marks the current one
-borders --theme neon     # reset to the defaults and apply the theme "neon"
+borders --theme           # list the themes, * marks the current one
+borders --theme neon      # reset to the defaults and apply the theme "neon"
+borders --file ~/x.conf   # the same for any file
+borders --theme --clear   # forget the theme and use bordersrc again
 ```
-`--theme` also makes `bordersrc` a symbolic link to the theme, so it is used at
-the next start. A `bordersrc` that is a regular file is never replaced. Any
-file can be applied the same way with `borders --file <path>`. If no instance
-is running, both start one in the background.
+The choice is remembered in `$HOME/.config/borders/current-theme` (a theme
+name or an absolute path) and used at the next start instead of `bordersrc`.
+If no instance is running, `--theme` and `--file` start one in the
+background.
 
 #### Adapting the focused border to window-edge colors
 

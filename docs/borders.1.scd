@@ -10,7 +10,7 @@ JankyBorders - A window border system for macOS
 
 *borders --file* _<path>_
 
-*borders --theme* [_<name>_]
+*borders --theme* [_<name>_ | _<path>_ | _--clear_]
 
 *borders --screen-capture-status*
 
@@ -143,15 +143,15 @@ verification boundary.
 	Loads a configuration file (see CONFIGURATION FILES) into the running
 	instance: all options are reset to their defaults and the file is applied.
 	Invalid lines are reported with the file name and line number and are
-	skipped. If no instance is running, one is started in the background.
+	skipped. If no instance is running, one is started in the background. The
+	absolute path is remembered in current-theme (see FILES), so the file is
+	used at the next start as well.
 
-*--theme* [_<name>_]
-	Without a name, lists the themes in $XDG_CONFIG_HOME/borders/themes (or
-	$HOME/.config/borders/themes) and marks the current one. With a name,
-	loads that file like *--file* and makes bordersrc a symbolic link to it,
-	so the theme is used at the next start as well. A bordersrc that is a
-	regular file is never replaced; the theme is then only used until the
-	next start.
+*--theme* [_<name>_ | _<path>_ | _--clear_]
+	Without an argument, lists the themes in the themes folder (see FILES)
+	and marks the current one. With a name, loads that theme like *--file*
+	and remembers the name. An absolute path works like *--file*. _--clear_
+	forgets the remembered theme and loads bordersrc again.
 
 *--screen-capture-status*
 	Prints whether screen-recording permission is granted. This utility exits
@@ -171,9 +171,10 @@ If an instance of *borders* is already running, subsequent invocations will
 update the existing process with the new arguments.
 
 If no instance of *borders* is running and no arguments are supplied, the
-first configuration file found at $XDG_CONFIG_HOME/borders/bordersrc (when
-XDG_CONFIG_HOME is absolute), $HOME/.config/borders/bordersrc, or the legacy
-$HOME/.bordersrc path is used (see CONFIGURATION FILES).
+remembered theme is used (see FILES). Without one, the first configuration
+file found at $XDG_CONFIG_HOME/borders/bordersrc (when XDG_CONFIG_HOME is
+absolute), $HOME/.config/borders/bordersrc, or the legacy $HOME/.bordersrc
+path is used (see CONFIGURATION FILES).
 
 Invalid options are reported and ignored; the valid options of the same call
 or file are still applied.
@@ -199,6 +200,22 @@ JankyBorders. A file counts as a script when its first line starts with #!
 or when it contains *borders* as a command. Scripts are executed. When a
 script is loaded with *--file* or *--theme*, the reset is sent before the
 script runs, so the default border can show for a moment.
+
+# FILES
+
+<config> is $XDG_CONFIG_HOME/borders when XDG_CONFIG_HOME is an absolute
+path, otherwise $HOME/.config/borders.
+
+_<config>/bordersrc_
+	The configuration you write yourself, used when no theme is remembered.
+
+_<config>/themes/_
+	Theme files for *--theme* _<name>_.
+
+_<config>/current-theme_
+	Written by *--theme* and *--file*: one line with the theme name or the
+	absolute path of the file that is used at the next start. If that file no
+	longer exists, borders warns and uses bordersrc.
 
 # NOMENCLATURE
 
