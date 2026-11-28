@@ -39,9 +39,20 @@ verification boundary.\&
 \fBstyle=<style>\fR
 .RS 4
 Specifies the style of the border (either \fIround\fR, \fIsquare\fR, \fIuniform\fR, or
-\fInone\fR).\& With \fIsquare\fR, the gaps between the rounded window corners and
-the border stay empty; add \fBcorner_fill=on\fR to fill them, so the window
-itself looks square.\&
+\fInone\fR).\&
+.PP
+\fIround\fR (default) follows the corner radius of each window, as reported by
+the window server.\& If no radius is reported, 9.\&0 points are used.\&
+.PP
+\fIuniform\fR draws every border with the same fixed corner radius of 9.\&0
+points, independent of the window.\& Where the window is rounded more
+strongly than that, the gap between the window corner and the border is
+filled with the border color (with a gradient, with the gradient'\&s color
+at that corner).\&
+.PP
+\fIsquare\fR draws square corners.\& The gaps between the rounded window
+corners and the border stay empty; add \fBcorner_fill=on\fR to fill them, so
+the window itself looks square.\&
 .PP
 .RE
 \fBorder=<order>\fR
@@ -176,6 +187,18 @@ bordered.\&
 .RS 4
 Once this list is populated, only applications listed here are considered
 for receiving a border.\& If the whitelist is empty (default) it is inactive.\&
+.PP
+.RE
+\fBapply\-to=<window_id>\fR
+.RS 4
+Applies the other options of the same invocation only to the window with
+this window server id instead of all windows.\& This only works while an
+instance of \fBborders\fR is running, and only for appearance options
+(process\-wide settings such as filters or \fBreset\fR are rejected).\& Options
+sent later without \fBapply\-to\fR still update such a window as well; \fBreset\fR
+and \fB\-\-theme\fR remove these per\-window settings.\& For example,
+borders apply\-to=1234 active_color=0xffff0000 gives window 1234 a red
+border.\& Tools like yabai can report the window id.\&
 .PP
 .RE
 \fBdark:\fR\fI<option>\fR, \fBlight:\fR\fI<option>\fR
@@ -385,6 +408,16 @@ For \fIadaptive_color\fR, either \fIoff\fR (the default), \fIactive\fR, or
 Either \fIround\fR, \fIsquare\fR, \fIuniform\fR, or \fInone\fR.\& The \fInone\fR style disables
 borders without stopping the running process, so a later style update can
 enable them again.\&
+.PP
+.RE
+\fB<order>\fR
+.RS 4
+Either \fIbelow\fR or \fIabove\fR (short: \fIb\fR, \fIa\fR).\&
+.PP
+.RE
+\fB<window_id>\fR
+.RS 4
+The window server id of a window (an integer).\&
 .PP
 .RE
 \fB<position>\fR

@@ -31,9 +31,20 @@ verification boundary.
 
 *style=<style>*
 	Specifies the style of the border (either _round_, _square_, _uniform_, or
-	_none_). With _square_, the gaps between the rounded window corners and
-	the border stay empty; add *corner_fill=on* to fill them, so the window
-	itself looks square.
+	_none_).
+
+	_round_ (default) follows the corner radius of each window, as reported by
+	the window server. If no radius is reported, 9.0 points are used.
+
+	_uniform_ draws every border with the same fixed corner radius of 9.0
+	points, independent of the window. Where the window is rounded more
+	strongly than that, the gap between the window corner and the border is
+	filled with the border color (with a gradient, with the gradient's color
+	at that corner).
+
+	_square_ draws square corners. The gaps between the rounded window
+	corners and the border stay empty; add *corner_fill=on* to fill them, so
+	the window itself looks square.
 
 *order=<order>*
 	Draws the border _below_ (default) or _above_ the window; _b_ and _a_ are
@@ -142,6 +153,16 @@ verification boundary.
 *whitelist=<application_list>*
 	Once this list is populated, only applications listed here are considered
 	for receiving a border. If the whitelist is empty (default) it is inactive.
+
+*apply-to=<window_id>*
+	Applies the other options of the same invocation only to the window with
+	this window server id instead of all windows. This only works while an
+	instance of *borders* is running, and only for appearance options
+	(process-wide settings such as filters or *reset* are rejected). Options
+	sent later without *apply-to* still update such a window as well; *reset*
+	and *--theme* remove these per-window settings. For example,
+	borders apply-to=1234 active_color=0xffff0000 gives window 1234 a red
+	border. Tools like yabai can report the window id.
 
 *dark:*_<option>_, *light:*_<option>_
 	Sets an option only for dark or for light mode, e.g. dark:active_color=0xff89b4fa.
@@ -305,6 +326,12 @@ _<config>/bordersrc_
 	Either _round_, _square_, _uniform_, or _none_. The _none_ style disables
 	borders without stopping the running process, so a later style update can
 	enable them again.
+
+*<order>*
+	Either _below_ or _above_ (short: _b_, _a_).
+
+*<window_id>*
+	The window server id of a window (an integer).
 
 *<position>*
 	Either _center_ (default), _inside_, _outside_, _legacy_, or _auto_.
