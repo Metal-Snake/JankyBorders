@@ -188,75 +188,102 @@ static bool config_directory(char* buffer, size_t size) {
   return length > 0 && (size_t)length < size;
 }
 
-// Paths of the themes folder and of the current-theme file.
+// Paths of the themes folder and of borders' settings file.
 static bool config_theme_paths(char* themes_directory,
                                size_t themes_directory_size,
-                               char* current_theme_file,
-                               size_t current_theme_file_size) {
+                               char* settings_file,
+                               size_t settings_file_size) {
   char directory[PATH_MAX];
   if (!config_directory(directory, sizeof(directory))) return false;
   int themes_length = snprintf(themes_directory, themes_directory_size,
                                "%s/themes", directory);
-  int current_length = snprintf(current_theme_file, current_theme_file_size,
-                                "%s/%s", directory,
-                                CONFIG_CURRENT_THEME_FILE);
+  int settings_length = snprintf(settings_file, settings_file_size, "%s/%s",
+                                 directory, CONFIG_SETTINGS_FILE);
   return themes_length > 0 && (size_t)themes_length < themes_directory_size
-         && current_length > 0
-         && (size_t)current_length < current_theme_file_size;
+         && settings_length > 0
+         && (size_t)settings_length < settings_file_size;
 }
 
-// Reads the remembered theme reference (name or absolute path) into
-// reference. Returns false when nothing is remembered.
-static bool config_read_current_theme(const char* current_theme_file,
-                                      char* reference,
-                                      size_t reference_size) {
-  FILE* file = fopen(current_theme_file, "r");
-  if (!file) return false;
-  bool found = fgets(reference, (int)reference_size, file) != NULL;
-  fclose(file);
-  if (!found) return false;
-  reference[strcspn(reference, "\r\n")] = '\0';
-  return reference[0] != '\0';
-}
-
-// Remembers the theme reference for the next start. The file is written next
-// to its final name and renamed, so it is never half written.
-static void config_write_current_theme(const char* current_theme_file,
-                                       const char* reference) {
-  char directory[PATH_MAX];
-  if (config_directory(directory, sizeof(directory))) {
-    mkdir(directory, 0755);
+// Reports lines of the settings file that are not "key=value" with a known
+// key. The settings are only read, so a wrong line is simply ignored.
+static void config_check_settings(const char* path, const char* text) {
+  char* copy = strdup(text);
+  if (!copy) return;
+  struct config_line lines[CONFIG_FILE_MAX_LINES];
+  int count = config_text_split(copy, lines, CONFIG_FILE_MAX_LINES);
+  for (int i = 0; i < count; ++i) {
+    char location[PATH_MAX + 16];
+    config_location(location, sizeof(location), path, lines[i].line_number);
+    const char* equals = strchr(lines[i].text, '=');
+    if (!equals) {
+      printf("[?] Borders: %s: expected key=value, got '%s'\n", location,
+             lines[i].text);
+    } else if (!config_setting_key_is_known(lines[i].text,
+                                            (size_t)(equals - lines[i].text))) {
+      printf("[?] Borders: %s: unknown setting '%.*s'\n", location,
+             (int)(equals - lines[i].text), lines[i].text);
+    }
   }
+  free(copy);
+}
+
+// Reads the theme reference (name or absolute path) from the settings file.
+// Returns false when no theme is set.
+static bool config_read_theme(const char* settings_file,
+                              char* reference,
+                              size_t reference_size,
+                              bool check_settings) {
+  char* text = config_file_read(settings_file, NULL);
+  if (!text) return false;
+  if (check_settings) config_check_settings(settings_file, text);
+  bool found = config_text_get_value(text, CONFIG_KEY_THEME, reference,
+                                     reference_size);
+  free(text);
+  return found;
+}
+
+// Sets (or, with a NULL reference, removes) the theme in the settings file,
+// keeping all other lines. The file is written next to its final name and
+// renamed, so it is never half written.
+static void config_write_theme(const char* settings_file,
+                               const char* reference) {
+  char directory[PATH_MAX];
+  if (config_directory(directory, sizeof(directory))) mkdir(directory, 0755);
+
+  char* old_text = config_file_read(settings_file, NULL);
+  char* new_text = config_text_set_value(old_text, CONFIG_KEY_THEME,
+                                         reference);
+  free(old_text);
 
   char temporary[PATH_MAX];
-  snprintf(temporary, sizeof(temporary), "%s.%d.tmp", current_theme_file,
+  snprintf(temporary, sizeof(temporary), "%s.%d.tmp", settings_file,
            getpid());
-  FILE* file = fopen(temporary, "w");
-  bool written = file && fprintf(file, "%s\n", reference) > 0;
+  FILE* file = new_text ? fopen(temporary, "w") : NULL;
+  bool written = file && fputs(new_text, file) >= 0;
   if (file && fclose(file) != 0) written = false;
-  if (!written || rename(temporary, current_theme_file) != 0) {
+  if (!written || rename(temporary, settings_file) != 0) {
     unlink(temporary);
-    printf("[!] Borders: could not remember the theme in %s\n",
-           current_theme_file);
+    printf("[!] Borders: could not update %s\n", settings_file);
   }
+  free(new_text);
 }
 
 bool config_remembered_file(char* path, size_t path_size) {
   char themes_directory[PATH_MAX];
-  char current_theme_file[PATH_MAX];
+  char settings_file[PATH_MAX];
   char reference[PATH_MAX];
   if (!config_theme_paths(themes_directory, sizeof(themes_directory),
-                          current_theme_file, sizeof(current_theme_file))
-      || !config_read_current_theme(current_theme_file, reference,
-                                    sizeof(reference))) {
+                          settings_file, sizeof(settings_file))
+      || !config_read_theme(settings_file, reference, sizeof(reference),
+                            true)) {
     return false;
   }
 
   if (!config_theme_reference_path(reference, themes_directory, path,
                                    path_size)
       || !file_exists(path)) {
-    printf("[!] Borders: the remembered theme '%s' does not exist, using "
-           "bordersrc instead\n", reference);
+    printf("[!] Borders: the theme '%s' set in %s does not exist\n",
+           reference, settings_file);
     return false;
   }
   return true;
@@ -267,10 +294,9 @@ static int config_compare_names(const void* first, const void* second) {
 }
 
 static int config_list_themes(const char* themes_directory,
-                              const char* current_theme_file) {
+                              const char* settings_file) {
   char current[PATH_MAX];
-  if (!config_read_current_theme(current_theme_file, current,
-                                 sizeof(current))) {
+  if (!config_read_theme(settings_file, current, sizeof(current), true)) {
     current[0] = '\0';
   }
 
@@ -301,7 +327,7 @@ static int config_list_themes(const char* themes_directory,
   }
 
   if (current[0] == '/') printf("Current: %s\n", current);
-  else if (!current[0]) printf("Current: bordersrc (no theme remembered)\n");
+  else if (!current[0]) printf("No theme set.\n");
   return EXIT_SUCCESS;
 }
 
@@ -314,29 +340,40 @@ int config_command_file(const char* given_path) {
 
   int status = config_load_file(path, given_path);
   char themes_directory[PATH_MAX];
-  char current_theme_file[PATH_MAX];
+  char settings_file[PATH_MAX];
   if (status == EXIT_SUCCESS
       && config_theme_paths(themes_directory, sizeof(themes_directory),
-                            current_theme_file, sizeof(current_theme_file))) {
-    config_write_current_theme(current_theme_file, path);
+                            settings_file, sizeof(settings_file))) {
+    // A file from the themes folder is remembered by its name, so the
+    // listing marks it; any other file by its absolute path.
+    char real_themes_directory[PATH_MAX];
+    const char* name = strrchr(path, '/') + 1;
+    size_t directory_length = (size_t)(name - 1 - path);
+    bool in_themes = realpath(themes_directory, real_themes_directory)
+                     && strlen(real_themes_directory) == directory_length
+                     && strncmp(path, real_themes_directory,
+                                directory_length) == 0
+                     && config_theme_reference_is_valid(name);
+    config_write_theme(settings_file, in_themes ? name : path);
   }
   return status;
 }
 
 int config_command_theme(const char* name) {
   char themes_directory[PATH_MAX];
-  char current_theme_file[PATH_MAX];
+  char settings_file[PATH_MAX];
   if (!config_theme_paths(themes_directory, sizeof(themes_directory),
-                          current_theme_file, sizeof(current_theme_file))) {
+                          settings_file, sizeof(settings_file))) {
     fprintf(stderr, "[!] Borders: cannot determine the config directory\n");
     return EXIT_FAILURE;
   }
 
-  if (!name) return config_list_themes(themes_directory, current_theme_file);
+  if (!name) return config_list_themes(themes_directory, settings_file);
 
-  // --clear: forget the theme and go back to bordersrc.
+  // --clear: forget the theme; use the deprecated bordersrc if there is one,
+  // otherwise the defaults.
   if (strcmp(name, CLEAR_THEME_OPT) == 0) {
-    unlink(current_theme_file);
+    config_write_theme(settings_file, NULL);
     char bordersrc[PATH_MAX];
     if (find_config_file(bordersrc, sizeof(bordersrc), "borders",
                          "bordersrc")) {
@@ -369,7 +406,7 @@ int config_command_theme(const char* name) {
 
   int status = config_load_file(theme_path, name);
   if (status == EXIT_SUCCESS) {
-    config_write_current_theme(current_theme_file, name);
+    config_write_theme(settings_file, name);
   }
   return status;
 }

@@ -359,17 +359,26 @@ int main(int argc, char** argv) {
           " provide them as arguments.\n");
   }
 
-  // Without options, the appearance comes from the remembered theme
-  // (borders --theme/--file) or else from bordersrc. An option list is read
+  // Without options, the appearance comes from the theme set in
+  // <config>/borders/config (borders --theme/--file) or else from the
+  // deprecated bordersrc. An option list is read
   // right here, before the first borders are drawn; a script is run once the
   // command server accepts its calls.
   char config_path[PATH_MAX];
   bool run_config = false;
-  if (!update_mask
-      && !background_server
-      && (config_remembered_file(config_path, sizeof(config_path))
-          || find_config_file(config_path, sizeof(config_path),
-                              "borders", "bordersrc"))) {
+  bool use_config = false;
+  if (!update_mask && !background_server) {
+    use_config = config_remembered_file(config_path, sizeof(config_path));
+    if (!use_config
+        && find_config_file(config_path, sizeof(config_path),
+                            "borders", "bordersrc")) {
+      // Kept as a fallback for upstream configurations.
+      printf("[!] Borders: bordersrc is deprecated, move it into the themes "
+             "folder and run borders --theme <name> (see man borders)\n");
+      use_config = true;
+    }
+  }
+  if (use_config) {
     char* config_text = config_file_read(config_path, NULL);
     if (config_text && !config_text_is_script(config_text)) {
       // Name the real file in warnings, e.g. the theme bordersrc links to.

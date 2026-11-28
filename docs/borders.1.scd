@@ -144,14 +144,16 @@ verification boundary.
 	instance: all options are reset to their defaults and the file is applied.
 	Invalid lines are reported with the file name and line number and are
 	skipped. If no instance is running, one is started in the background. The
-	absolute path is remembered in current-theme (see FILES), so the file is
-	used at the next start as well.
+	file becomes the theme in <config>/config (see FILES), so it is used at the
+	next start as well: a file from the themes folder by its name, any other
+	file by its absolute path.
 
 *--theme* [_<name>_ | _<path>_ | _--clear_]
 	Without an argument, lists the themes in the themes folder (see FILES)
 	and marks the current one. With a name, loads that theme like *--file*
-	and remembers the name. An absolute path works like *--file*. _--clear_
-	forgets the remembered theme and loads bordersrc again.
+	and sets it as theme in <config>/config. An absolute path works like
+	*--file*. _--clear_ removes the theme setting and loads the deprecated
+	bordersrc again, or the defaults when there is none.
 
 *--screen-capture-status*
 	Prints whether screen-recording permission is granted. This utility exits
@@ -171,17 +173,18 @@ If an instance of *borders* is already running, subsequent invocations will
 update the existing process with the new arguments.
 
 If no instance of *borders* is running and no arguments are supplied, the
-remembered theme is used (see FILES). Without one, the first configuration
-file found at $XDG_CONFIG_HOME/borders/bordersrc (when XDG_CONFIG_HOME is
-absolute), $HOME/.config/borders/bordersrc, or the legacy $HOME/.bordersrc
-path is used (see CONFIGURATION FILES).
+theme set in <config>/config is used (see FILES). Without one, the deprecated
+bordersrc is used as a fallback: the first file found at
+$XDG_CONFIG_HOME/borders/bordersrc (when XDG_CONFIG_HOME is absolute),
+$HOME/.config/borders/bordersrc, or $HOME/.bordersrc (see CONFIGURATION
+FILES).
 
 Invalid options are reported and ignored; the valid options of the same call
 or file are still applied.
 
 # CONFIGURATION FILES
 
-bordersrc, themes and files given to *--file* use one of two formats.
+Themes, files given to *--file* and bordersrc use one of two formats.
 
 An *option list* has one option per line, written exactly as on the command
 line. Empty lines and lines starting with # are ignored, and a value may be
@@ -206,16 +209,21 @@ script runs, so the default border can show for a moment.
 <config> is $XDG_CONFIG_HOME/borders when XDG_CONFIG_HOME is an absolute
 path, otherwise $HOME/.config/borders.
 
-_<config>/bordersrc_
-	The configuration you write yourself, used when no theme is remembered.
-
 _<config>/themes/_
-	Theme files for *--theme* _<name>_.
+	Your themes: configuration files for *--theme* _<name>_.
 
-_<config>/current-theme_
-	Written by *--theme* and *--file*: one line with the theme name or the
-	absolute path of the file that is used at the next start. If that file no
-	longer exists, borders warns and uses bordersrc.
+_<config>/config_
+	Settings of borders itself, one _key=value_ per line, # for comments.
+	*--theme* and *--file* only change the _theme_ line and keep everything
+	else. Unknown lines are reported and ignored. Settings:
+
+	_theme=<name>|<path>_ ++
+	The theme used at start-up: a file in the themes folder or an absolute
+	path. If it no longer exists, borders warns and falls back to bordersrc.
+
+_<config>/bordersrc_
+	Deprecated. Used at start-up only when no theme is set, with a warning.
+	Move it into the themes folder and select it with *--theme*.
 
 # NOMENCLATURE
 

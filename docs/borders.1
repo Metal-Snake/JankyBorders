@@ -180,16 +180,18 @@ Loads a configuration file (see CONFIGURATION FILES) into the running
 instance: all options are reset to their defaults and the file is applied.\&
 Invalid lines are reported with the file name and line number and are
 skipped.\& If no instance is running, one is started in the background.\& The
-absolute path is remembered in current\-theme (see FILES), so the file is
-used at the next start as well.\&
+file becomes the theme in <config>/config (see FILES), so it is used at the
+next start as well: a file from the themes folder by its name, any other
+file by its absolute path.\&
 .PP
 .RE
 \fB\-\-theme\fR [\fI<name>\fR | \fI<path>\fR | \fI\-\-clear\fR]
 .RS 4
 Without an argument, lists the themes in the themes folder (see FILES)
 and marks the current one.\& With a name, loads that theme like \fB\-\-file\fR
-and remembers the name.\& An absolute path works like \fB\-\-file\fR.\& \fI\-\-clear\fR
-forgets the remembered theme and loads bordersrc again.\&
+and sets it as theme in <config>/config.\& An absolute path works like
+\fB\-\-file\fR.\& \fI\-\-clear\fR removes the theme setting and loads the deprecated
+bordersrc again, or the defaults when there is none.\&
 .PP
 .RE
 \fB\-\-screen\-capture\-status\fR
@@ -214,17 +216,18 @@ If an instance of \fBborders\fR is already running, subsequent invocations will
 update the existing process with the new arguments.\&
 .PP
 If no instance of \fBborders\fR is running and no arguments are supplied, the
-remembered theme is used (see FILES).\& Without one, the first configuration
-file found at $XDG_CONFIG_HOME/borders/bordersrc (when XDG_CONFIG_HOME is
-absolute), $HOME/.\&config/borders/bordersrc, or the legacy $HOME/.\&bordersrc
-path is used (see CONFIGURATION FILES).\&
+theme set in <config>/config is used (see FILES).\& Without one, the deprecated
+bordersrc is used as a fallback: the first file found at
+$XDG_CONFIG_HOME/borders/bordersrc (when XDG_CONFIG_HOME is absolute),
+$HOME/.\&config/borders/bordersrc, or $HOME/.\&bordersrc (see CONFIGURATION
+FILES).\&
 .PP
 Invalid options are reported and ignored; the valid options of the same call
 or file are still applied.\&
 .PP
 .SH CONFIGURATION FILES
 .PP
-bordersrc, themes and files given to \fB\-\-file\fR use one of two formats.\&
+Themes, files given to \fB\-\-file\fR and bordersrc use one of two formats.\&
 .PP
 An \fBoption list\fR has one option per line, written exactly as on the command
 line.\& Empty lines and lines starting with # are ignored, and a value may be
@@ -256,21 +259,27 @@ script runs, so the default border can show for a moment.\&
 <config> is $XDG_CONFIG_HOME/borders when XDG_CONFIG_HOME is an absolute
 path, otherwise $HOME/.\&config/borders.\&
 .PP
-\fI<config>/bordersrc\fR
-.RS 4
-The configuration you write yourself, used when no theme is remembered.\&
-.PP
-.RE
 \fI<config>/themes/\fR
 .RS 4
-Theme files for \fB\-\-theme\fR \fI<name>\fR.\&
+Your themes: configuration files for \fB\-\-theme\fR \fI<name>\fR.\&
 .PP
 .RE
-\fI<config>/current\-theme\fR
+\fI<config>/config\fR
 .RS 4
-Written by \fB\-\-theme\fR and \fB\-\-file\fR: one line with the theme name or the
-absolute path of the file that is used at the next start.\& If that file no
-longer exists, borders warns and uses bordersrc.\&
+Settings of borders itself, one \fIkey=value\fR per line, # for comments.\&
+\fB\-\-theme\fR and \fB\-\-file\fR only change the \fItheme\fR line and keep everything
+else.\& Unknown lines are reported and ignored.\& Settings:
+.PP
+\fItheme=<name>|<path>\fR 
+.br
+The theme used at start\-up: a file in the themes folder or an absolute
+path.\& If it no longer exists, borders warns and falls back to bordersrc.\&
+.PP
+.RE
+\fI<config>/bordersrc\fR
+.RS 4
+Deprecated.\& Used at start\-up only when no theme is set, with a warning.\&
+Move it into the themes folder and select it with \fB\-\-theme\fR.\&
 .PP
 .RE
 .SH NOMENCLATURE

@@ -74,7 +74,51 @@ static void test_theme_reference(void) {
                                       sizeof(small)));
 }
 
+static void test_settings_values(void) {
+  char value[64];
+  const char* settings = "# borders settings\n"
+                         "theme=neon\n"
+                         "  theme = ignored-with-blank\n"
+                         "other=1\n";
+  assert(config_text_get_value(settings, "theme", value, sizeof(value)));
+  assert(strcmp(value, "neon") == 0);
+  assert(!config_text_get_value(settings, "missing", value, sizeof(value)));
+  assert(config_text_get_value("theme=\"/tmp/my theme\"\n", "theme", value,
+                               sizeof(value)));
+  assert(strcmp(value, "/tmp/my theme") == 0);
+  assert(!config_text_get_value("theme=\n", "theme", value, sizeof(value)));
+
+  // Replace the value, keep comments and other keys.
+  char* updated = config_text_set_value("# mine\ntheme=neon\nother=1\n",
+                                        "theme", "dracula");
+  assert(strcmp(updated, "# mine\ntheme=dracula\nother=1\n") == 0);
+  free(updated);
+
+  // Append when missing, also to a text without a final newline.
+  updated = config_text_set_value("other=1", "theme", "neon");
+  assert(strcmp(updated, "other=1\ntheme=neon\n") == 0);
+  free(updated);
+  updated = config_text_set_value(NULL, "theme", "neon");
+  assert(strcmp(updated, "theme=neon\n") == 0);
+  free(updated);
+
+  // Remove, including duplicates; a longer value than before fits.
+  updated = config_text_set_value("theme=a\nx=1\ntheme=b\n", "theme", NULL);
+  assert(strcmp(updated, "x=1\n") == 0);
+  free(updated);
+  updated = config_text_set_value("theme=a\n", "theme",
+                                  "/a/much/longer/absolute/path/to/a/theme");
+  assert(strcmp(updated, "theme=/a/much/longer/absolute/path/to/a/theme\n")
+         == 0);
+  free(updated);
+
+  assert(config_setting_key_is_known("theme", 5));
+  assert(!config_setting_key_is_known("themes", 6));
+  assert(!config_setting_key_is_known("them", 4));
+}
+
 int main(void) {
+  test_settings_values();
   test_script_detection();
   test_split();
   test_theme_reference();

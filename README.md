@@ -68,22 +68,14 @@ You can either configure the appearance directly when starting the borders
 process (as shown in "Bootstrap with yabai") or use a configuration file.
 The appearance can be adapted at any point in time.
 
-#### Using a configuration file (Optional)
-If the primary `borders` process is started without any arguments (or launched
-as a service by brew), it uses the first existing file in this order:
-
-1. `$XDG_CONFIG_HOME/borders/bordersrc` when `XDG_CONFIG_HOME` is absolute
-2. `$HOME/.config/borders/bordersrc`
-3. `$HOME/.bordersrc` (legacy fallback)
-
-A relative `XDG_CONFIG_HOME` is ignored, as required by the XDG Base Directory
-specification.
-
-A configuration file is a list of options, one per line, exactly as on the
+#### Using configuration files (Optional)
+Configurations live as themes in `$HOME/.config/borders/themes` (or
+`$XDG_CONFIG_HOME/borders/themes`; a relative `XDG_CONFIG_HOME` is ignored, as
+required by the XDG Base Directory specification). A configuration file is a list of options, one per line, exactly as on the
 command line. Empty lines and lines starting with `#` are ignored, and a value
 may be wrapped in double quotes:
 ```
-# $HOME/.config/borders/bordersrc
+# $HOME/.config/borders/themes/grey
 style=round
 width=6.0
 hidpi=off
@@ -104,12 +96,17 @@ Put configuration files into `$HOME/.config/borders/themes` (or
 borders --theme           # list the themes, * marks the current one
 borders --theme neon      # reset to the defaults and apply the theme "neon"
 borders --file ~/x.conf   # the same for any file
-borders --theme --clear   # forget the theme and use bordersrc again
+borders --theme --clear   # remove the theme setting
 ```
-The choice is remembered in `$HOME/.config/borders/current-theme` (a theme
-name or an absolute path) and used at the next start instead of `bordersrc`.
-If no instance is running, `--theme` and `--file` start one in the
-background.
+The choice is stored as `theme=<name>` (or an absolute path for `--file`) in
+`$HOME/.config/borders/config`, the settings file of borders itself, and used
+whenever `borders` starts without options. If no instance is running,
+`--theme` and `--file` start one in the background.
+
+`bordersrc` from upstream JankyBorders (`$HOME/.config/borders/bordersrc`,
+`$XDG_CONFIG_HOME/borders/bordersrc` or `$HOME/.bordersrc`) is deprecated. It
+is still used, with a warning, when no theme is set; move it into the themes
+folder and select it with `borders --theme <name>`.
 
 #### Adapting the focused border to window-edge colors
 

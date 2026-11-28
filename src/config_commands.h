@@ -22,15 +22,18 @@ uint32_t config_apply_option_file(const char* path,
 
 // borders --file <path>: resets the running instance to the defaults,
 // applies the file (starting the service in the background if needed) and
-// remembers its absolute path in <config>/borders/current-theme.
+// sets it as theme in <config>/borders/config: by name for a file from the
+// themes folder, otherwise by absolute path.
 int config_command_file(const char* path);
 
 // borders --theme [<name>|<absolute path>|--clear]: without an argument,
 // lists the themes in <config>/borders/themes; with a name, loads that theme
-// like --file and remembers the name; with an absolute path, works like
-// --file; with --clear, forgets the theme and loads bordersrc again.
+// like --file and sets it as theme in <config>/borders/config; with an
+// absolute path, works like --file; with --clear, removes the theme setting
+// and loads the deprecated bordersrc (or the defaults) again.
 int config_command_theme(const char* name);
 
-// The file to use at start-up instead of bordersrc: the remembered theme, if
-// there is one and its file exists. Warns when it is missing.
+// The file to use at start-up: the theme set in <config>/borders/config, if
+// there is one and its file exists. Warns about a missing theme file and
+// about unknown lines in the settings file.
 bool config_remembered_file(char* path, size_t path_size);

@@ -117,10 +117,109 @@ static inline int config_text_split(char* text,
   return count;
 }
 
-// Name of the file in <config>/borders that remembers the active theme. It
-// holds one line: a theme name (a file in <config>/borders/themes) or an
-// absolute path.
-#define CONFIG_CURRENT_THEME_FILE "current-theme"
+// borders' own settings in <config>/borders, in the option-list format
+// ("key=value" lines). Known keys: CONFIG_KEY_THEME.
+#define CONFIG_SETTINGS_FILE "config"
+// The active theme: a name (a file in <config>/borders/themes) or an
+// absolute path. Written by --theme and --file.
+#define CONFIG_KEY_THEME "theme"
+
+// True for keys that the settings file may contain.
+static inline bool config_setting_key_is_known(const char* key,
+                                               size_t key_length) {
+  return key_length == strlen(CONFIG_KEY_THEME)
+         && strncmp(key, CONFIG_KEY_THEME, key_length) == 0;
+}
+
+// Finds "key=value" in a settings text and copies the value (without
+// surrounding double quotes). Returns false when the key is missing or its
+// value is empty or does not fit. The last occurrence wins.
+static inline bool config_text_get_value(const char* text,
+                                         const char* key,
+                                         char* value,
+                                         size_t value_size) {
+  if (!text || !key || !value || !value_size) return false;
+  size_t key_length = strlen(key);
+  bool found = false;
+
+  const char* line = text;
+  while (*line) {
+    const char* line_end = strchr(line, '\n');
+    if (!line_end) line_end = line + strlen(line);
+
+    const char* start = line;
+    while (start < line_end && (*start == ' ' || *start == '\t')) start++;
+    if (start + key_length < line_end
+        && strncmp(start, key, key_length) == 0
+        && start[key_length] == '=') {
+      const char* value_start = start + key_length + 1;
+      const char* value_end = line_end;
+      while (value_end > value_start
+             && (value_end[-1] == ' ' || value_end[-1] == '\t'
+                 || value_end[-1] == '\r')) {
+        value_end--;
+      }
+      if (value_end - value_start >= 2 && *value_start == '"'
+          && value_end[-1] == '"') {
+        value_start++;
+        value_end--;
+      }
+      size_t length = (size_t)(value_end - value_start);
+      if (length > 0 && length < value_size) {
+        memcpy(value, value_start, length);
+        value[length] = '\0';
+        found = true;
+      }
+    }
+    line = *line_end ? line_end + 1 : line_end;
+  }
+  return found;
+}
+
+// Returns a new text (to be freed by the caller) in which every "key=..."
+// line is replaced by "key=value", keeping all other lines and comments.
+// Without such a line, "key=value" is appended. A NULL value removes the
+// key. Returns NULL when out of memory.
+static inline char* config_text_set_value(const char* text,
+                                          const char* key,
+                                          const char* value) {
+  if (!text) text = "";
+  size_t key_length = strlen(key);
+  size_t new_line_length = value ? key_length + 1 + strlen(value) + 1 : 0;
+  char* result = malloc(strlen(text) + new_line_length + 2);
+  if (!result) return NULL;
+
+  char* output = result;
+  bool written = false;
+  const char* line = text;
+  while (*line) {
+    const char* line_end = strchr(line, '\n');
+    const char* next = line_end ? line_end + 1 : line + strlen(line);
+    if (!line_end) line_end = next;
+
+    const char* start = line;
+    while (start < line_end && (*start == ' ' || *start == '\t')) start++;
+    bool is_key = start + key_length < line_end
+                  && strncmp(start, key, key_length) == 0
+                  && start[key_length] == '=';
+    if (is_key) {
+      // Replace the first occurrence, drop any further ones.
+      if (value && !written) {
+        output += sprintf(output, "%s=%s\n", key, value);
+        written = true;
+      }
+    } else {
+      size_t length = (size_t)(line_end - line);
+      memcpy(output, line, length);
+      output += length;
+      *output++ = '\n';
+    }
+    line = next;
+  }
+  if (value && !written) output += sprintf(output, "%s=%s\n", key, value);
+  *output = '\0';
+  return result;
+}
 
 // A theme reference is valid as a name (no '/', not starting with '.') or as
 // an absolute path.
