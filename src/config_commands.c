@@ -41,7 +41,10 @@ static uint32_t config_apply_line(const struct config_line* line,
   // A file describes the whole appearance; per-window settings need window
   // ids that only exist at runtime.
   if (strncmp(line->text, "apply-to=", strlen("apply-to=")) == 0) {
-    printf("[?] Borders: %s: apply-to is not supported in files\n", location);
+    if (!g_parse_quiet) {
+      printf("[?] Borders: %s: apply-to is not supported in files\n",
+             location);
+    }
     return 0;
   }
 
@@ -122,13 +125,9 @@ static mach_port_t config_service_port(void) {
 // Resets the running instance and applies the file at path (an absolute,
 // existing path). given_path is the name used in messages.
 static int config_load_file(const char* path, const char* given_path) {
-  bool too_large = false;
-  char* text = config_file_read(path, &too_large);
+  char* text = config_file_read(path, NULL);
   if (!text) {
-    fprintf(stderr,
-            too_large ? "[!] Borders: '%s' is too large\n"
-                      : "[!] Borders: cannot read '%s'\n",
-            given_path);
+    fprintf(stderr, "[!] Borders: cannot read '%s'\n", given_path);
     return EXIT_FAILURE;
   }
 
@@ -355,6 +354,66 @@ static int config_list_themes(const char* themes_directory,
   return EXIT_SUCCESS;
 }
 
+// Checks that path is a usable configuration file before anything is
+// changed (no reset, no copy or move, no new theme setting). Prints the
+// reason when it is not.
+static bool config_check_file(const char* path, const char* given_path) {
+  struct stat info;
+  if (stat(path, &info) != 0) {
+    fprintf(stderr, "[!] Borders: cannot read '%s'\n", given_path);
+    return false;
+  }
+  if (S_ISDIR(info.st_mode)) {
+    fprintf(stderr, "[!] Borders: '%s' is a directory, not a configuration "
+            "file\n", given_path);
+    return false;
+  }
+
+  enum config_read_status status;
+  char* text = config_file_read(path, &status);
+  if (!text) {
+    const char* reason = status == CONFIG_READ_TOO_LARGE
+                         ? "is too large for a configuration file"
+                         : status == CONFIG_READ_BINARY
+                           ? "is not a text file"
+                           : "cannot be read";
+    fprintf(stderr, "[!] Borders: '%s' %s; nothing was changed\n",
+            given_path, reason);
+    return false;
+  }
+
+  bool usable = true;
+  if (config_text_is_script(text)) {
+    // Never run an arbitrary script: it must at least call borders.
+    if (!config_text_calls_borders(text)) {
+      fprintf(stderr, "[!] Borders: '%s' is a script that does not call "
+              "borders, so it is not run; nothing was changed\n",
+              given_path);
+      usable = false;
+    }
+  } else {
+    // An option list needs at least one valid option, unless it is empty
+    // (an empty theme means "all defaults"). The warnings for the single
+    // lines follow when the file is applied.
+    struct config_line lines[CONFIG_FILE_MAX_LINES];
+    int count = config_text_split(text, lines, CONFIG_FILE_MAX_LINES);
+    struct settings check_settings = g_settings;
+    int valid = 0;
+    g_parse_quiet = true;
+    for (int i = 0; i < count; ++i) {
+      if (config_apply_line(&lines[i], path, &check_settings)) valid++;
+    }
+    g_parse_quiet = false;
+    if (count > 0 && valid == 0) {
+      fprintf(stderr, "[!] Borders: '%s' contains no valid options; nothing "
+              "was changed\n", given_path);
+      usable = false;
+    }
+  }
+  free(text);
+  return usable;
+}
+
 // Copies source to destination, which must not exist yet. Keeps the
 // permission bits, so a script stays executable.
 static bool config_copy_file(const char* source, const char* destination) {
@@ -461,10 +520,11 @@ static bool config_import_file(const char* path,
 
 int config_command_file(const char* given_path, int import_override) {
   char path[PATH_MAX];
-  if (!realpath(given_path, path) || !file_exists(path)) {
+  if (!realpath(given_path, path)) {
     fprintf(stderr, "[!] Borders: cannot read '%s'\n", given_path);
     return EXIT_FAILURE;
   }
+  if (!config_check_file(path, given_path)) return EXIT_FAILURE;
 
   char themes_directory[PATH_MAX];
   char settings_file[PATH_MAX];
@@ -564,6 +624,7 @@ int config_command_theme(const char* name, int import_override) {
             name);
     return EXIT_FAILURE;
   }
+  if (!config_check_file(theme_path, name)) return EXIT_FAILURE;
 
   int status = config_load_file(theme_path, name);
   if (status == EXIT_SUCCESS) {

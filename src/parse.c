@@ -9,11 +9,13 @@
 #include <stdlib.h>
 
 const char* g_parse_warning_context = NULL;
+bool g_parse_quiet = false;
 
 // Prints "[?] Borders: <context>: <message>" ("[!]" for level '!'). The
 // context names the origin of the option, e.g. "neon:3" for line 3 of a
 // configuration file, and is left out when it is not set.
 static void parse_warn(char level, const char* format, ...) {
+  if (g_parse_quiet) return;
   printf("[%c] Borders: ", level);
   if (g_parse_warning_context) printf("%s: ", g_parse_warning_context);
   va_list arguments;

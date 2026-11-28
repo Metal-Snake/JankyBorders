@@ -40,11 +40,10 @@ static inline bool config_line_is_comment(const char* line) {
   return *line == '#';
 }
 
-// Decides whether a configuration text is a script (true) or an option list.
-static inline bool config_text_is_script(const char* text) {
+// True when the text contains "borders" as a command word outside of
+// comments, i.e. a script that calls borders.
+static inline bool config_text_calls_borders(const char* text) {
   if (!text) return false;
-  if (text[0] == '#' && text[1] == '!') return true;
-
   const char* line = text;
   while (*line) {
     const char* line_end = strchr(line, '\n');
@@ -68,6 +67,14 @@ static inline bool config_text_is_script(const char* text) {
     line = *line_end ? line_end + 1 : line_end;
   }
   return false;
+}
+
+// Decides whether a configuration text is a script (true) or an option list:
+// it starts with "#!" or calls borders.
+static inline bool config_text_is_script(const char* text) {
+  if (!text) return false;
+  if (text[0] == '#' && text[1] == '!') return true;
+  return config_text_calls_borders(text);
 }
 
 // Splits an option list in place into its option lines. Leading and
@@ -271,11 +278,20 @@ static inline bool config_theme_reference_path(const char* reference,
   return length > 0 && (size_t)length < path_size;
 }
 
+enum config_read_status {
+  CONFIG_READ_OK,
+  CONFIG_READ_FAILED,     // missing, unreadable or out of memory
+  CONFIG_READ_TOO_LARGE,  // larger than CONFIG_FILE_MAX_SIZE
+  CONFIG_READ_BINARY,     // contains NUL bytes, so it is not a text file
+};
+
 // Reads a whole configuration file into a new zero-terminated buffer that
-// the caller frees. Returns NULL (and sets *too_large) when the file cannot
-// be read or is larger than CONFIG_FILE_MAX_SIZE.
-static inline char* config_file_read(const char* path, bool* too_large) {
-  if (too_large) *too_large = false;
+// the caller frees. Returns NULL when the file cannot be read, is larger
+// than CONFIG_FILE_MAX_SIZE or is not a text file; status (optional) says
+// which.
+static inline char* config_file_read(const char* path,
+                                     enum config_read_status* status) {
+  if (status) *status = CONFIG_READ_FAILED;
   FILE* file = fopen(path, "r");
   if (!file) return NULL;
 
@@ -287,11 +303,16 @@ static inline char* config_file_read(const char* path, bool* too_large) {
   size_t length = fread(buffer, 1, CONFIG_FILE_MAX_SIZE + 1, file);
   bool read_error = ferror(file);
   fclose(file);
-  if (read_error || length > CONFIG_FILE_MAX_SIZE) {
-    if (too_large && !read_error) *too_large = true;
+  if (read_error || length > CONFIG_FILE_MAX_SIZE
+      || memchr(buffer, '\0', length)) {
+    if (status && !read_error) {
+      *status = length > CONFIG_FILE_MAX_SIZE ? CONFIG_READ_TOO_LARGE
+                                              : CONFIG_READ_BINARY;
+    }
     free(buffer);
     return NULL;
   }
   buffer[length] = '\0';
+  if (status) *status = CONFIG_READ_OK;
   return buffer;
 }

@@ -3,6 +3,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 #include "../src/config_file.h"
 
 static void test_script_detection(void) {
@@ -129,7 +130,38 @@ static void test_settings_values(void) {
   assert(!config_setting_key_is_known("them", 4));
 }
 
+static void test_reading_and_scripts(void) {
+  // A script must call borders to be usable; a shebang alone is not enough.
+  assert(config_text_is_script("#!/bin/sh\necho hello\n"));
+  assert(!config_text_calls_borders("#!/bin/sh\necho hello\n"));
+  assert(config_text_calls_borders("#!/bin/sh\nborders width=3\n"));
+  assert(!config_text_calls_borders("# borders\nwidth=3\n"));
+
+  char path[] = "/tmp/config_file_test.XXXXXX";
+  int descriptor = mkstemp(path);
+  assert(descriptor >= 0);
+  const char binary[] = { 'w', '=', '1', '\0', 'x' };
+  assert(write(descriptor, binary, sizeof(binary)) == (ssize_t)sizeof(binary));
+  close(descriptor);
+
+  enum config_read_status status = CONFIG_READ_OK;
+  assert(!config_file_read(path, &status));
+  assert(status == CONFIG_READ_BINARY);
+
+  FILE* file = fopen(path, "w");
+  assert(file && fputs("width=3\n", file) >= 0 && fclose(file) == 0);
+  char* content = config_file_read(path, &status);
+  assert(content && status == CONFIG_READ_OK);
+  assert(strcmp(content, "width=3\n") == 0);
+  free(content);
+  unlink(path);
+
+  assert(!config_file_read("/nonexistent/config", &status));
+  assert(status == CONFIG_READ_FAILED);
+}
+
 int main(void) {
+  test_reading_and_scripts();
   test_settings_values();
   test_script_detection();
   test_split();

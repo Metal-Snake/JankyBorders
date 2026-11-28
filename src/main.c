@@ -380,8 +380,10 @@ int main(int argc, char** argv) {
   char config_path[PATH_MAX];
   bool run_config = false;
   bool use_config = false;
+  bool config_is_theme = false;
   if (!update_mask && !background_server) {
     use_config = config_remembered_file(config_path, sizeof(config_path));
+    config_is_theme = use_config;
     if (!use_config
         && find_config_file(config_path, sizeof(config_path),
                             "borders", "bordersrc")) {
@@ -393,7 +395,17 @@ int main(int argc, char** argv) {
   }
   if (use_config) {
     char* config_text = config_file_read(config_path, NULL);
-    if (config_text && !config_text_is_script(config_text)) {
+    if (!config_text && config_is_theme) {
+      // Unlike the legacy bordersrc, a theme that is not a readable text
+      // file is never executed.
+      printf("[!] Borders: cannot use the theme %s, starting with the "
+             "defaults\n", config_path);
+    } else if (config_text && config_is_theme
+               && config_text_is_script(config_text)
+               && !config_text_calls_borders(config_text)) {
+      printf("[!] Borders: the theme %s is a script that does not call "
+             "borders, starting with the defaults\n", config_path);
+    } else if (config_text && !config_text_is_script(config_text)) {
       // Name the real file in warnings, e.g. the theme bordersrc links to.
       char resolved_path[PATH_MAX];
       config_apply_option_file(realpath(config_path, resolved_path)
