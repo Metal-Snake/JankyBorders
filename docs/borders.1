@@ -41,10 +41,12 @@ Specifies the style of the border (either \fIround\fR, \fIsquare\fR, \fIuniform\
 \fBposition=<position>\fR
 .RS 4
 Controls where the border is drawn relative to the window edge.\& \fIinside\fR
-draws entirely over the window, \fIcenter\fR straddles the edge, and \fIoutside\fR
-draws entirely beyond it.\& The default \fIauto\fR preserves the traditional
-appearance, but moves individual edges inside when they would be clipped by
-the display boundary.\&
+draws entirely over the window, \fIcenter\fR (default) straddles the edge with
+half of the \fBwidth\fR over the window, and \fIoutside\fR draws entirely beyond
+it.\& \fIauto\fR is the upstream appearance: only about half of the \fBwidth\fR
+shows outside the window, but edges that would be clipped by the display
+boundary move inside, so a window at the screen edge gets a border that
+lies over the window on some edges and beside it on others.\&
 .PP
 .RE
 \fBcorner_fill=<boolean>\fR

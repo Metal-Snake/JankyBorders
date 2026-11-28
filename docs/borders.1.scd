@@ -31,10 +31,12 @@ verification boundary.
 
 *position=<position>*
 	Controls where the border is drawn relative to the window edge. _inside_
-	draws entirely over the window, _center_ straddles the edge, and _outside_
-	draws entirely beyond it. The default _auto_ preserves the traditional
-	appearance, but moves individual edges inside when they would be clipped by
-	the display boundary.
+	draws entirely over the window, _center_ (default) straddles the edge with
+	half of the *width* over the window, and _outside_ draws entirely beyond
+	it. _auto_ is the upstream appearance: only about half of the *width*
+	shows outside the window, but edges that would be clipped by the display
+	boundary move inside, so a window at the screen edge gets a border that
+	lies over the window on some edges and beside it on others.
 
 *corner_fill=<boolean>*
 	Only affects _style=square_. With _off_ (default) the inner edge of the
