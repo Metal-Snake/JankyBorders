@@ -295,9 +295,12 @@ static bool border_draw_gradient_path(CGContextRef context,
   return true;
 }
 
+// window_frozen: border_update_internal froze the window before drawing;
+// only then is it thawed here, so freeze and thaw stay paired.
 static bool border_draw(struct border* border,
                         CGRect frame,
-                        struct settings* settings) {
+                        struct settings* settings,
+                        bool window_frozen) {
   CGContextSaveGState(border->context);
   border->needs_redraw = false;
   struct color_style color_style = border->focused
@@ -482,7 +485,7 @@ static bool border_draw(struct border* border,
   CGContextFlush(border->context);
   CGContextRestoreGState(border->context);
   SLSFlushWindowContentRegion(border->cid, border->wid, NULL);
-  SLSWindowThaw(border->cid, border->wid);
+  if (window_frozen) SLSWindowThaw(border->cid, border->wid);
   return true;
 
 draw_failed:
@@ -491,7 +494,7 @@ draw_failed:
   if (border_path) CFRelease(border_path);
   if (gradient) CGGradientRelease(gradient);
   CGContextRestoreGState(border->context);
-  SLSWindowThaw(border->cid, border->wid);
+  if (window_frozen) SLSWindowThaw(border->cid, border->wid);
   return false;
 }
 
@@ -653,7 +656,8 @@ bool border_update_internal(struct border* border, struct settings* settings) {
   }
 
   if (border->needs_redraw) {
-    bool draw_succeeded = border_draw(border, frame, settings);
+    bool draw_succeeded = border_draw(border, frame, settings,
+                                      window_frozen);
     window_frozen = false;
     if (!draw_succeeded) goto update_cleanup;
   }

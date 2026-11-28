@@ -503,6 +503,9 @@ static bool windows_window_create_internal(struct table* windows,
                 CFNumberGetValue(value, kCFNumberSInt32Type, &radius);
               }
             }
+            // Despite "Get" in its name, this returns a new array on every
+            // call (checked on macOS 27: different object, retain count 1),
+            // so the caller owns it and must release it.
             if (radii_ref) CFRelease(radii_ref);
           }
           radius = radius > 0 ? radius : 9;
@@ -699,7 +702,7 @@ void windows_window_unhide(struct table* windows, uint32_t wid) {
   }
 }
 
-bool windows_window_destroy(struct table* windows, uint32_t wid, uint32_t sid) {
+bool windows_window_destroy(struct table* windows, uint32_t wid, uint64_t sid) {
   struct border* border = table_find(windows, &wid);
   if (border && (border->sid == sid || border->sticky || sid == 0)) {
     windows_adaptive_invalidate_border(border, true);

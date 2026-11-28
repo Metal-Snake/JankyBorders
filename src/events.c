@@ -206,13 +206,13 @@ static void window_spawn_handler(uint32_t event,
 
   if (event == EVENT_WINDOW_CREATE) {
     if (windows_window_create(windows, wid, sid)) {
-      debug("Window Created: %d %d\n", wid, sid);
+      debug("Window Created: %u %llu\n", wid, (unsigned long long)sid);
       events_schedule_space_refresh();
     }
     events_schedule_focus_refresh(true);
   } else if (event == EVENT_WINDOW_DESTROY) {
     if (windows_window_destroy(windows, wid, sid)) {
-      debug("Window Destroyed: %d %d\n", wid, sid);
+      debug("Window Destroyed: %u %llu\n", wid, (unsigned long long)sid);
     }
     events_schedule_focus_refresh(true);
   }

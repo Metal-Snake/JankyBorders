@@ -352,7 +352,9 @@ static inline void yabai_register_mach_port(struct table* windows) {
     return;
   }
 
-  struct mach_port_limits limits = { 1 };
+  // Room for bursts of animation events; a dropped "end" event would leave a
+  // border invisible.
+  struct mach_port_limits limits = { MACH_PORT_QLIMIT_LARGE };
   if (mach_port_set_attributes(task,
                                port,
                                MACH_PORT_LIMITS_INFO,

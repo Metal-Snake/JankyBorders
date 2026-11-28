@@ -398,6 +398,8 @@ static inline uint64_t window_space_id(int cid, uint32_t wid) {
 extern mach_port_t g_server_port;
 static inline int32_t window_sub_level(int cid, uint32_t wid) {
   (void)cid;
+  // No connection port (see create_connection_server_port): report 0.
+  if (g_server_port == MACH_PORT_NULL) return 0;
   mach_msg_id_t request = 0x73c3;
   if (__builtin_available(macOS 26.0, *)) request = 0x76e3;
 

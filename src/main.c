@@ -488,7 +488,7 @@ int main(int argc, char** argv) {
     mach_port_deallocate(mach_task_self(), server_port);
     if (update_mask) return sent ? EXIT_SUCCESS : EXIT_FAILURE;
     error("A borders instance is already running and no valid arguments"
-          " where provided. To modify properties of the running instance"
+          " were provided. To modify properties of the running instance"
           " provide them as arguments.\n");
   }
 

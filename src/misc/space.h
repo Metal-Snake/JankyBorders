@@ -2,8 +2,8 @@
 #include "helpers.h"
 
 static inline uint64_t get_active_space_id(int cid) {
-  uint32_t count;
-  CGGetActiveDisplayList(0, NULL, &count);
+  uint32_t count = 0;
+  if (CGGetActiveDisplayList(0, NULL, &count) != kCGErrorSuccess) return 0;
 
   CFStringRef uuid_ref;
   if (count == 1) {

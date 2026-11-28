@@ -97,5 +97,12 @@ static mach_port_t (* CGSGetConnectionPortById)(int) = NULL;
 
 mach_port_t create_connection_server_port() {
   CGSGetConnectionPortById = macho_find_symbol("/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight", "_CGSGetConnectionPortById");
+  // A private symbol: a future macOS may remove or rename it. Without it,
+  // window_sub_level reports 0 instead of crashing at start-up.
+  if (!CGSGetConnectionPortById) {
+    printf("[!] Borders: _CGSGetConnectionPortById not found; window "
+           "sublevels are not read\n");
+    return MACH_PORT_NULL;
+  }
   return CGSGetConnectionPortById(SLSMainConnectionID());
 }
