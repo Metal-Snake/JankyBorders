@@ -441,8 +441,7 @@ static uint32_t parse_settings_internal(struct settings* settings,
     else if (strcmp(arguments[i], "adaptive_color=active") == 0
              || strcmp(arguments[i], "adaptive_color=focus") == 0) {
       // See ADAPTIVE_COLOR_ENABLED in adaptive_color.h for the reason.
-      printf("[!] Borders: '%s' is disabled in this build, because screen "
-             "captures break the stacking order of the borders\n",
+      printf("[!] Borders: '%s' is disabled (see man borders)\n",
              arguments[i]);
     }
 #endif

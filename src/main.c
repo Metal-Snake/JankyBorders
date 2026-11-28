@@ -236,6 +236,11 @@ void load_symbols() {
 }
 
 int main(int argc, char** argv) {
+  // borders keeps running, so fully buffered output (a pipe or log file)
+  // would never show warnings such as "Invalid argument". Write every line
+  // as soon as it is complete.
+  setvbuf(stdout, NULL, _IOLBF, 0);
+
   if (argc > 1 && ((strcmp(argv[1], VERSION_OPT_LONG) == 0)
                    || (strcmp(argv[1], VERSION_OPT_SHRT) == 0))) {
     fprintf(stdout, "borders-v%d.%d.%d\n", MAJOR, MINOR, PATCH);
