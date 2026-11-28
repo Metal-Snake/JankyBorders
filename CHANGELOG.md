@@ -1,0 +1,86 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+This is a fork of [FelixKratz/JankyBorders](https://github.com/FelixKratz/JankyBorders),
+based on its version 1.9.0 and the work of
+[qeesung/JankyBorders](https://github.com/qeesung/JankyBorders). Earlier versions are
+listed in the upstream project.
+
+## [Unreleased]
+
+## [2.0.0] - 2026-11-28
+
+### Added
+
+- Themes: configuration files in `~/.config/borders/themes`. `borders --theme` lists them,
+  `borders --theme <name>` applies one at once and uses it again at the next start.
+- `borders --file <path>` applies any configuration file; with `--keep`, `--copy` or
+  `--move` (or `file_import=` in the config file) a file outside the themes folder stays
+  where it is, is copied or is moved into the themes folder. borders always prints what it
+  did.
+- A new configuration format: one option per line, `#` comments, quoted values. borders
+  reads it itself and reports invalid lines with file name and line number.
+- `[dark]` and `[light]` sections in themes (`dark:<option>`/`light:<option>` on the
+  command line): colours and other appearance options follow the macOS appearance and
+  switch immediately.
+- `~/.config/borders/config` for the settings of borders itself (`theme=`,
+  `file_import=`).
+- `reset` returns to the default settings before the following options are applied.
+- `corner_fill=on` fills the gaps between rounded window corners and a square border, so
+  the window itself looks square.
+- `position=auto|inside|center|outside|legacy` places the border relative to the window
+  edge; `legacy` draws exactly like upstream.
+- `style=none` hides all borders without stopping borders.
+- `active_only=on` draws a border only around the focused window.
+- Per-edge colours (`active_color=top,right,bottom,left`) and glow combined with a
+  gradient, e.g. `glow(gradient(top_left=...,bottom_right=...))`.
+- `$XDG_CONFIG_HOME/borders` is used when `XDG_CONFIG_HOME` is set.
+
+### Changed
+
+- **BREAKING:** Configuration scripts are no longer run. Scripts in the upstream format
+  are converted into option lists instead (`--theme`/`--file` keep the original as
+  `.bak`); scripts that need a shell (variables, `if`, `$(...)`) have to be rewritten.
+- **BREAKING:** `position=center` is the default; with the default `order=below` it
+  looks like upstream.
+- **BREAKING:** `adaptive_color` is disabled: after a screen capture, macOS stops honouring
+  the stacking order of the borders, so they ended up behind other windows. `active` and
+  `focus` are rejected with a message; build with
+  `make EXTRA_CFLAGS=-DADAPTIVE_COLOR_ENABLED=1` to try it anyway.
+- Invalid options are reported and skipped; the valid options of the same call or file
+  still apply. Warnings appear immediately, also when the output goes to a file or pipe.
+- Switching themes no longer recreates the borders unless a setting needs it, so it does
+  not flicker.
+
+### Deprecated
+
+- `bordersrc` is only used, with a warning, when no theme is set. Move it into the themes
+  folder and select it with `borders --theme <name>`.
+
+### Removed
+
+- **BREAKING:** The service installer of the qeesung fork (`make install-service` and the
+  other service and signing targets). Build with `make` and start borders as before.
+
+### Fixed
+
+- Borders stay visible after leaving native fullscreen and after moving windows between
+  Spaces.
+- Borders are hidden while Mission Control is shown on macOS 27.
+- Document windows of some apps get a border again, and transient overlays no longer get
+  one.
+- `ax_focus=on` without the accessibility permission no longer ends borders; it falls
+  back to the window server. A hanging frontmost app no longer blocks borders.
+- borders no longer crashes at start-up when a private SkyLight function is missing.
+- Borders of closed windows on Spaces with large ids are removed.
+- `order=a` and `order=b` from upstream configurations work again.
+- A closed output pipe (e.g. `borders | grep ...`) no longer ends borders.
+- Malformed commands from other processes are rejected instead of corrupting the
+  settings.
+
+[unreleased]: https://github.com/Metal-Snake/JankyBorders/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/Metal-Snake/JankyBorders/compare/v1.9.0...v2.0.0

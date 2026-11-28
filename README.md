@@ -7,22 +7,27 @@ user windows on macOS 14.0+. It enhances the user experience by visually
 highlighting the currently focused window without relying on the accessibility
 API, thereby being faster than comparable tools.
 
-The upstream project targets macOS 14.0 and newer. Changes in this fork are
-validated on macOS 26.5.2; earlier releases are outside this fork's current
-verification boundary.
+This is a fork of [FelixKratz/JankyBorders](https://github.com/FelixKratz/JankyBorders),
+based on [qeesung/JankyBorders](https://github.com/qeesung/JankyBorders). It adds
+themes, a simpler configuration format and dark/light mode support; see
+[CHANGELOG.md](CHANGELOG.md). It is tested on macOS 27; the upstream project
+targets macOS 14.0 and newer.
 
 ## Usage
 ### Install
-The binary can be made available by installing it through Homebrew:
+This fork is available from a Homebrew tap. The command is still called
+`borders`:
 ```bash
-brew tap FelixKratz/formulae
-brew install borders
+brew tap metal-snake/tap
+brew install metal-snake/tap/jankyborders
 ```
 
-#### Build this fork from source
+Upstream JankyBorders (`felixkratz/formulae/borders`) installs the same command,
+so only one of the two can be installed.
 
-To use this fork instead of the Homebrew build, compile it and run the
-resulting binary:
+#### Build from source
+
+To build it yourself, compile it and run the resulting binary:
 
 ```bash
 make
