@@ -9,6 +9,9 @@ enum border_position {
   BORDER_POSITION_INSIDE,
   BORDER_POSITION_CENTER,
   BORDER_POSITION_OUTSIDE,
+  // Upstream geometry: like auto, but edges at the display boundary are
+  // never moved inside (they are simply cut off by the screen edge).
+  BORDER_POSITION_LEGACY,
 };
 
 static inline bool border_position_parse(const char* token,
@@ -21,6 +24,8 @@ static inline bool border_position_parse(const char* token,
     *position = BORDER_POSITION_CENTER;
   } else if (strcmp(token, "outside") == 0) {
     *position = BORDER_POSITION_OUTSIDE;
+  } else if (strcmp(token, "legacy") == 0) {
+    *position = BORDER_POSITION_LEGACY;
   } else {
     return false;
   }
@@ -147,7 +152,9 @@ static inline struct border_geometry border_geometry_calculate(
                                        border_width,
                                        border_width);
     geometry.force_above = true;
-  } else if (!CGRectIsNull(display_frame) && !CGRectIsEmpty(display_frame)) {
+  } else if (position == BORDER_POSITION_AUTO
+             && !CGRectIsNull(display_frame)
+             && !CGRectIsEmpty(display_frame)) {
     CGFloat left = 0.0;
     CGFloat right = 0.0;
     CGFloat top = 0.0;

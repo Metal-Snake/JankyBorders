@@ -365,7 +365,9 @@ static bool border_draw(struct border* border,
     CGPathAddRect(inner_clip_path, NULL, border->clip_bounds);
   } else {
     struct border_corner_radii clip_radii;
-    if (settings->border_position == BORDER_POSITION_AUTO
+    // auto without moved edges and legacy share the upstream clip shape.
+    if ((settings->border_position == BORDER_POSITION_AUTO
+         || settings->border_position == BORDER_POSITION_LEGACY)
         && border->inset_edges == 0) {
       clip_radii = (struct border_corner_radii) {
         border->inner_radius,

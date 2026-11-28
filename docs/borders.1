@@ -43,10 +43,20 @@ Specifies the style of the border (either \fIround\fR, \fIsquare\fR, \fIuniform\
 Controls where the border is drawn relative to the window edge.\& \fIinside\fR
 draws entirely over the window, \fIcenter\fR (default) straddles the edge with
 half of the \fBwidth\fR over the window, and \fIoutside\fR draws entirely beyond
-it.\& \fIauto\fR is the upstream appearance: only about half of the \fBwidth\fR
-shows outside the window, but edges that would be clipped by the display
-boundary move inside, so a window at the screen edge gets a border that
-lies over the window on some edges and beside it on others.\&
+it.\& \fIlegacy\fR is the upstream FelixKratz/JankyBorders appearance: the border
+is centered on the window edge, but the half over the window is cut away,
+so only about half of the \fBwidth\fR shows outside the window; at the screen
+edge that part is simply cut off.\& \fIauto\fR is like \fIlegacy\fR, but edges that
+would be clipped by the display boundary move inside, so a window at the
+screen edge gets a border that lies over the window on some edges and
+beside it on others.\&
+.PP
+With the default \fIorder=below\fR the part of the border over the window is
+hidden behind the window, so \fIcenter\fR and \fIlegacy\fR look the same and match
+upstream.\& The difference shows with \fIorder=above\fR (or through translucent
+window areas): \fIcenter\fR then covers half of the \fBwidth\fR of the window edge,
+\fIlegacy\fR does not.\& \fIinside\fR is always drawn above the window, and \fIauto\fR
+draws above the window when it moves an edge inside.\&
 .PP
 .RE
 \fBcorner_fill=<boolean>\fR
@@ -196,7 +206,7 @@ enable them again.\&
 .RE
 \fB<position>\fR
 .RS 4
-Either \fIauto\fR, \fIinside\fR, \fIcenter\fR, or \fIoutside\fR.\&
+Either \fIcenter\fR (default), \fIinside\fR, \fIoutside\fR, \fIlegacy\fR, or \fIauto\fR.\&
 .PP
 .RE
 \fB<color>\fR

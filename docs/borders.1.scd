@@ -33,10 +33,20 @@ verification boundary.
 	Controls where the border is drawn relative to the window edge. _inside_
 	draws entirely over the window, _center_ (default) straddles the edge with
 	half of the *width* over the window, and _outside_ draws entirely beyond
-	it. _auto_ is the upstream appearance: only about half of the *width*
-	shows outside the window, but edges that would be clipped by the display
-	boundary move inside, so a window at the screen edge gets a border that
-	lies over the window on some edges and beside it on others.
+	it. _legacy_ is the upstream FelixKratz/JankyBorders appearance: the border
+	is centered on the window edge, but the half over the window is cut away,
+	so only about half of the *width* shows outside the window; at the screen
+	edge that part is simply cut off. _auto_ is like _legacy_, but edges that
+	would be clipped by the display boundary move inside, so a window at the
+	screen edge gets a border that lies over the window on some edges and
+	beside it on others.
+
+	With the default _order=below_ the part of the border over the window is
+	hidden behind the window, so _center_ and _legacy_ look the same and match
+	upstream. The difference shows with _order=above_ (or through translucent
+	window areas): _center_ then covers half of the *width* of the window edge,
+	_legacy_ does not. _inside_ is always drawn above the window, and _auto_
+	draws above the window when it moves an edge inside.
 
 *corner_fill=<boolean>*
 	Only affects _style=square_. With _off_ (default) the inner edge of the
@@ -150,7 +160,7 @@ $HOME/.config/borders/bordersrc, or the legacy $HOME/.bordersrc path.
 	enable them again.
 
 *<position>*
-	Either _auto_, _inside_, _center_, or _outside_.
+	Either _center_ (default), _inside_, _outside_, _legacy_, or _auto_.
 
 *<color>*
 	A color formatted as _0xAARRGGBB_, where _A_ is the alpha channel, _R_ the

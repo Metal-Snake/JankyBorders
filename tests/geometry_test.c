@@ -38,10 +38,30 @@ static void test_position_parser_is_exact(void) {
   assert(position == BORDER_POSITION_CENTER);
   assert(border_position_parse("outside", &position));
   assert(position == BORDER_POSITION_OUTSIDE);
+  assert(border_position_parse("legacy", &position));
+  assert(position == BORDER_POSITION_LEGACY);
   assert(border_position_parse("auto", &position));
   assert(position == BORDER_POSITION_AUTO);
   assert(!border_position_parse("inner", &position));
   assert(position == BORDER_POSITION_AUTO);
+}
+
+static void test_legacy_never_insets_edges(void) {
+  // A window flush with the top-left display corner: auto would move the
+  // left and top edges inside, legacy keeps the upstream geometry.
+  struct border_geometry geometry = border_geometry_calculate(
+      CGRectMake(0, 0, 80, 80),
+      CGRectMake(0, 0, 100, 100),
+      4,
+      8,
+      BORDER_POSITION_LEGACY);
+
+  assert_rect(geometry.frame, 0, 0, 104, 104);
+  assert_rect(geometry.drawing_bounds, 12, 12, 80, 80);
+  assert_rect(geometry.path_bounds, 12, 12, 80, 80);
+  assert_rect(geometry.clip_bounds, 13, 13, 78, 78);
+  assert(geometry.inset_edges == 0);
+  assert(!geometry.force_above);
 }
 
 static void test_auto_preserves_legacy_geometry_away_from_edges(void) {
@@ -168,6 +188,7 @@ int main(void) {
   test_selects_display_with_largest_intersection();
   test_auto_preserves_legacy_geometry_away_from_edges();
   test_auto_insets_each_overflowing_edge();
+  test_legacy_never_insets_edges();
   test_explicit_positions_have_full_width_geometry();
   test_corner_radii_follow_each_inset_edge();
   puts("geometry tests passed");
