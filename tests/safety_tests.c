@@ -289,6 +289,27 @@ static void test_filter_scope(void) {
   char* global_arguments[] = { "blacklist=Ghostty", "width=7" };
   assert(parse_settings_scope_is_valid(2, global_arguments));
 
+  // corner_fill is a per-window drawing option: valid globally and with
+  // apply-to, strict on/off values only.
+  struct settings corner_settings = { .corner_fill = false };
+  char* corner_fill_on[] = { "corner_fill=on" };
+  assert(parse_settings(&corner_settings, 1, corner_fill_on)
+         & BORDER_UPDATE_MASK_ALL);
+  assert(corner_settings.corner_fill);
+  char* corner_fill_off[] = { "corner_fill=off" };
+  assert(parse_settings(&corner_settings, 1, corner_fill_off)
+         & BORDER_UPDATE_MASK_ALL);
+  assert(!corner_settings.corner_fill);
+  char* corner_fill_invalid[] = { "corner_fill=yes" };
+  assert(parse_settings(&corner_settings, 1, corner_fill_invalid) == 0);
+  assert(!corner_settings.corner_fill);
+  char* corner_fill_override[] = { "corner_fill=on", "apply-to=42" };
+  assert(!parse_settings_contains_global_control(2, corner_fill_override));
+  assert(parse_settings_scope_is_valid(2, corner_fill_override));
+  assert(parse_settings_override(&corner_settings, 1, corner_fill_on)
+         & BORDER_UPDATE_MASK_ALL);
+  assert(corner_settings.corner_fill);
+
   char* active_only_override[] = { "active_only=on", "apply-to=42" };
   assert(parse_settings_contains_global_control(2, active_only_override));
   assert(!parse_settings_scope_is_valid(2, active_only_override));

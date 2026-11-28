@@ -47,6 +47,16 @@ appearance, but moves individual edges inside when they would be clipped by
 the display boundary.\&
 .PP
 .RE
+\fBcorner_fill=<boolean>\fR
+.RS 4
+Only affects \fIstyle=square\fR.\& With \fIoff\fR (default) the inner edge of the
+border is square and the small gaps between the rounded window corners and
+the border stay transparent, so a rounded window sits inside a square
+frame.\& With \fIon\fR those gaps are filled with the border color, so the window
+itself appears square, independent of \fBwidth\fR and \fBorder\fR.\& Can also be set
+per window with \fBapply\-to\fR.\&
+.PP
+.RE
 \fBactive_color=<color>\fR
 .RS 4
 Sets the border color for the focused window (format: \fI0xAARRGGBB\fR).\& For

@@ -36,6 +36,14 @@ verification boundary.
 	appearance, but moves individual edges inside when they would be clipped by
 	the display boundary.
 
+*corner_fill=<boolean>*
+	Only affects _style=square_. With _off_ (default) the inner edge of the
+	border is square and the small gaps between the rounded window corners and
+	the border stay transparent, so a rounded window sits inside a square
+	frame. With _on_ those gaps are filled with the border color, so the window
+	itself appears square, independent of *width* and *order*. Can also be set
+	per window with *apply-to*.
+
 *active_color=<color>*
 	Sets the border color for the focused window (format: _0xAARRGGBB_). For
 	instance, active_color=0xff00ff00 creates a green border.

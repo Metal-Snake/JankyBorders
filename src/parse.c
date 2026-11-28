@@ -394,6 +394,14 @@ static uint32_t parse_settings_internal(struct settings* settings,
                                       &settings->border_position)) {
       update_mask |= BORDER_UPDATE_MASK_ALL;
     }
+    else if (strcmp(arguments[i], "corner_fill=on") == 0) {
+      settings->corner_fill = true;
+      update_mask |= BORDER_UPDATE_MASK_ALL;
+    }
+    else if (strcmp(arguments[i], "corner_fill=off") == 0) {
+      settings->corner_fill = false;
+      update_mask |= BORDER_UPDATE_MASK_ALL;
+    }
     else if (strcmp(arguments[i], "hidpi=on") == 0) {
       update_mask |= BORDER_UPDATE_MASK_RECREATE_ALL;
       settings->hidpi = true;

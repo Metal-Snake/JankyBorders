@@ -66,6 +66,9 @@ struct settings {
   float border_width;
   float blur_radius;
   char border_style;
+  // style=square only: fill the gaps between the rounded window corners and
+  // the square border, so the window itself appears square.
+  bool corner_fill;
   enum border_position border_position;
   bool hidpi;
   bool show_background;

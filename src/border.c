@@ -357,7 +357,11 @@ static bool border_draw(struct border* border,
   CGRect path_rect = border->path_bounds;
   inner_clip_path = CGPathCreateMutable();
   if (!inner_clip_path) goto draw_failed;
-  if (settings->border_style == BORDER_STYLE_SQUARE) {
+  // The inner clip decides what stays transparent inside the border. A
+  // square clip leaves the gaps between the rounded window corners and the
+  // square border empty; with corner_fill the clip follows the rounded
+  // window shape like the round styles, so those gaps are painted too.
+  if (settings->border_style == BORDER_STYLE_SQUARE && !settings->corner_fill) {
     CGPathAddRect(inner_clip_path, NULL, border->clip_bounds);
   } else {
     struct border_corner_radii clip_radii;
