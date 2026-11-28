@@ -78,11 +78,15 @@ static bool parse_width_argument(const char* argument, float* width) {
 
 static bool parse_order_argument(const char* argument, int* order) {
   if (!argument || !order) return false;
-  if (strcmp(argument, "order=above") == 0) {
+  // "a" and "b" are the short forms upstream accepted (it only read the
+  // first letter); style= keeps its short forms too.
+  if (strcmp(argument, "order=above") == 0
+      || strcmp(argument, "order=a") == 0) {
     *order = BORDER_ORDER_ABOVE;
     return true;
   }
-  if (strcmp(argument, "order=below") == 0) {
+  if (strcmp(argument, "order=below") == 0
+      || strcmp(argument, "order=b") == 0) {
     *order = BORDER_ORDER_BELOW;
     return true;
   }

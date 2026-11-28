@@ -14,10 +14,10 @@ static uint32_t border_interpolate_color(uint32_t first,
   const unsigned int denominator = 4;
   uint32_t result = 0;
   for (unsigned int shift = 0; shift < 32; shift += 8) {
-    unsigned int a = (first >> shift) & 0xffu;
-    unsigned int b = (second >> shift) & 0xffu;
-    unsigned int value = (a * (denominator - numerator)
-                          + b * numerator
+    unsigned int first_channel = (first >> shift) & 0xffu;
+    unsigned int second_channel = (second >> shift) & 0xffu;
+    unsigned int value = (first_channel * (denominator - numerator)
+                          + second_channel * numerator
                           + denominator / 2u) / denominator;
     result |= value << shift;
   }

@@ -244,8 +244,20 @@ int main(void) {
   assert(mask == BORDER_UPDATE_MASK_ALL);
   assert(settings.border_order == BORDER_ORDER_BELOW);
 
+  // The upstream short forms are accepted again.
+  char order_short_above[] = "order=a";
+  char* order_short_above_arguments[] = { order_short_above };
+  assert(parse_settings(&settings, 1, order_short_above_arguments)
+         == BORDER_UPDATE_MASK_ALL);
+  assert(settings.border_order == BORDER_ORDER_ABOVE);
+  char order_short_below[] = "order=b";
+  char* order_short_below_arguments[] = { order_short_below };
+  assert(parse_settings(&settings, 1, order_short_below_arguments)
+         == BORDER_UPDATE_MASK_ALL);
+  assert(settings.border_order == BORDER_ORDER_BELOW);
+
   const char* invalid_order_values[] = {
-    "order=a", "order=b", "order=anything", "order=below-trailing"
+    "order=ab", "order=anything", "order=below-trailing", "order="
   };
   for (size_t i = 0;
        i < sizeof(invalid_order_values) / sizeof(invalid_order_values[0]);

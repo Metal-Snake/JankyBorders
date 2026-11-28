@@ -82,8 +82,9 @@ static inline struct border_corner_radii border_geometry_corner_radii(
   };
 }
 
-static inline double border_geometry_intersection_area(CGRect a, CGRect b) {
-  CGRect intersection = CGRectIntersection(a, b);
+static inline double border_geometry_intersection_area(CGRect first_rect,
+                                                       CGRect second_rect) {
+  CGRect intersection = CGRectIntersection(first_rect, second_rect);
   if (CGRectIsNull(intersection) || CGRectIsEmpty(intersection)) return 0.0;
   return intersection.size.width * intersection.size.height;
 }
