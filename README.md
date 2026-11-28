@@ -19,81 +19,21 @@ brew tap FelixKratz/formulae
 brew install borders
 ```
 
-#### Install this fork as a user service
+#### Build this fork from source
 
-The local service is packaged as a versioned `JankyBorders.app`. To install the
-current checkout instead of the upstream Homebrew build, use:
-
-```bash
-make install-service
-```
-
-If the installer reports that the Homebrew service is running, stop it once
-with `brew services stop borders`, then run `make install-service` again.
-
-On the first installation, this automatically creates one stable,
-local-only code-signing identity in your login keychain. macOS may prompt you
-to unlock the keychain and approve a user-level trust setting limited to code
-signing; no Keychain Access wizard is required. The identity lets macOS
-associate screen-recording permission with the same application across updates
-and rollbacks. It is not a Developer ID and is not suitable for distributing
-the app to other Macs.
-
-Run `make setup-signing` if you want to prepare the identity without installing
-the service. `make signing-help` documents the optional manual path. Automatic
-setup never changes system/admin trust, never grants every application private
-key access, never writes the generated private key to a regular file, and
-refuses to overwrite an existing item with the same name.
-
-This builds the current source, installs the signed and versioned app below
-`$HOME/.local/opt/jankyborders`, updates `$HOME/.local/bin/borders`, and starts
-the user LaunchAgent `io.github.qeesung.jankyborders.local`. It does not modify
-the Homebrew Cellar, so the Homebrew build remains available as a rollback.
-
-The service starts `borders` without arguments so that the normal
-`bordersrc` lookup described below still applies. Its `PATH` puts
-`$HOME/.local/bin` first, which also ensures that a `borders` command inside
-the configuration file talks to this fork.
-
-Use exactly one primary startup mechanism. While this LaunchAgent is installed,
-do not also start `borders` from `yabairc`, `aerospace.toml`, or
-`brew services`; competing instances share the same command port and can make
-the service restart repeatedly. Put appearance options in `bordersrc` instead.
-
-After pulling or changing the source, rebuild and atomically switch the local
-installation with:
+To use this fork instead of the Homebrew build, compile it and run the
+resulting binary:
 
 ```bash
-make update-service
+make
+./bin/borders
 ```
 
-Service lifecycle commands are:
-
-```bash
-make service-status
-make service-stop
-make service-start
-make service-restart
-make rollback-service
-make uninstall-service
-```
-
-`rollback-service` swaps the `current` and `previous` version links and restarts
-the service when a compatible previous service installation exists. A first
-install or migration from an older local layout may not have a rollback target
-until the next successful update. `service-stop` disables the LaunchAgent until
-`service-start` or a new install, including across login sessions.
-
-`uninstall-service` removes the LaunchAgent and the managed command/man-page
-links but preserves versioned files under `$HOME/.local/opt/jankyborders` for
-manual inspection. Logs are written to `$HOME/Library/Logs/JankyBorders`. To
-return to the Homebrew service, run:
-
-```bash
-make uninstall-service
-hash -r
-brew services start borders
-```
+`make test` runs the unit tests. The binary is not installed anywhere; copy or
+link `bin/borders` to a directory in your `PATH` if you want to start it by
+name. Use only one way to start `borders` at a time (for example not both
+`brew services` and a `yabairc` entry), since all instances share the same
+command port.
 
 For a comprehensive overview of all available options and commands, consult the
 man page: `man borders`. A rendered version of the man page is available in the
@@ -192,18 +132,15 @@ multi-edge `active_color` uses its first color for this fallback; a gradient use
 its midpoint color. Losing screen-recording permission still disables sampling
 and returns to the configured fallback.
 
-Both sampling modes require macOS screen-recording permission. The user service
-never opens the permission prompt at login. Check or request permission
-explicitly after `make install-service`, then restart the service after
-granting it in System Settings. These Make targets deliberately execute the
-installed, stably signed app through LaunchServices rather than running the
-unsigned build output, so the permission belongs to the same identity used by
-the LaunchAgent:
+Both sampling modes require macOS screen-recording permission. `borders` never
+opens the permission prompt on a normal start. Check or request the permission
+explicitly, then restart `borders` after granting it in System Settings. macOS
+attaches the permission to the binary or to the application that starts it
+(for example the terminal), so check it in the same way you start `borders`:
 
 ```bash
-make screen-capture-status
-make request-screen-capture
-make service-restart
+borders --screen-capture-status
+borders --request-screen-capture
 ```
 
 #### Updating the border properties during runtime

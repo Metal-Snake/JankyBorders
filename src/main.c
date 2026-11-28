@@ -188,9 +188,10 @@ static int screen_capture_command(const char* option) {
     fprintf(stdout, "Screen capture permission: granted\n");
   } else {
     fprintf(stdout,
-            "Screen capture permission is not granted yet. Enable JankyBorders "
-            "in System Settings > Privacy & Security > Screen & System Audio "
-            "Recording, then run 'make service-restart'.\n");
+            "Screen capture permission is not granted yet. Enable borders (or "
+            "the application that starts it) in System Settings > Privacy & "
+            "Security > Screen & System Audio Recording, then restart "
+            "borders.\n");
   }
   return EXIT_SUCCESS;
 }
@@ -247,7 +248,7 @@ int main(int argc, char** argv) {
   }
 
   // Permission utilities must remain usable without starting an instance or
-  // prompting for Accessibility access. The LaunchAgent never passes either
+  // prompting for Accessibility access. A normal start never passes either
   // option, so login cannot trigger the screen-capture prompt.
   if (argc == 2
       && (strcmp(argv[1], SCREEN_CAPTURE_STATUS_OPT) == 0

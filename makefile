@@ -16,7 +16,6 @@ debug: | bin
 
 warnings: | bin
 	clang -std=c99 $(DEPLOYMENT_FLAGS) -Wall -Wextra -Werror -O0 -g $(FILES) -o bin/warnings-check $(LIBS)
-	/bin/bash -n scripts/local-service
 
 asan: | bin
 	clang -std=c99 $(DEPLOYMENT_FLAGS) -Wall -g -fsanitize=address -fsanitize=undefined -fno-omit-frame-pointer -g $(FILES) -o bin/debug $(LIBS)
@@ -84,49 +83,10 @@ test-thread: | bin
 	clang -std=c99 -Wall -Wextra -Werror -O1 -g $(THREAD_SANITIZER_FLAGS) tests/adaptive_lifecycle_test.c -o bin/adaptive_lifecycle_test_tsan
 	TSAN_OPTIONS=halt_on_error=1 ./bin/adaptive_lifecycle_test_tsan
 
-install-service update-service:
-	@/bin/bash scripts/local-service install
-
-service-start:
-	@/bin/bash scripts/local-service start
-
-service-stop:
-	@/bin/bash scripts/local-service stop
-
-service-restart:
-	@/bin/bash scripts/local-service restart
-
-rollback-service:
-	@/bin/bash scripts/local-service rollback
-
-service-status:
-	@/bin/bash scripts/local-service status
-
-signing-help:
-	@/bin/bash scripts/local-service signing-help
-
-setup-signing:
-	@/bin/bash scripts/local-service setup-signing
-
-configure-signing:
-	@JANKYBORDERS_SIGNING_IDENTITY="$(JANKYBORDERS_SIGNING_IDENTITY)" /bin/bash scripts/local-service configure-signing
-
-signing-status:
-	@/bin/bash scripts/local-service signing-status
-
-screen-capture-status:
-	@/bin/bash scripts/local-service screen-capture-status
-
-request-screen-capture:
-	@/bin/bash scripts/local-service request-screen-capture
-
-uninstall-service:
-	@/bin/bash scripts/local-service uninstall
-
 bin:
 	mkdir bin
 
 clean:
 	rm -rf bin
 
-.PHONY: all debug warnings asan test test-sanitize test-thread clean install-service update-service service-start service-stop service-restart rollback-service service-status signing-help setup-signing configure-signing signing-status screen-capture-status request-screen-capture uninstall-service
+.PHONY: all debug warnings asan test test-sanitize test-thread clean

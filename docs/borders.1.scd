@@ -109,11 +109,10 @@ verification boundary.
 	Explicitly asks macOS for the screen-recording permission used by
 	_adaptive_color=active_ and _adaptive_color=focus_. This utility exits
 	without starting a border instance or requesting Accessibility permission.
-	After granting access in System Settings, restart a running local service with
-	_make service-restart_. The LaunchAgent never invokes this option at login.
-	When using the Make target, install the signed app first; the target launches
-	the app through LaunchServices so permission is attached to the service
-	identity.
+	After granting access in System Settings, restart *borders*. A normal start
+	never invokes this option, so login does not trigger the prompt. macOS
+	attaches the permission to the binary or to the application that starts it
+	(for example the terminal).
 
 If an instance of *borders* is already running, subsequent invocations will
 update the existing process with the new arguments.
@@ -169,37 +168,6 @@ $HOME/.config/borders/bordersrc, or the legacy $HOME/.bordersrc path.
 *<application_list>*
 	A comma separated list of application names. This argument should be
 	quoted.
-
-# LOCAL SERVICE
-
-When building this fork from its source checkout, _make install-service_
-performs the complete first-time setup. It automatically creates a stable,
-local-only code-signing identity in the login keychain. macOS may prompt you to
-unlock the keychain and approve a user-level trust setting limited to code
-signing; the Keychain Access certificate wizard is not required.
-
-Use _make setup-signing_ to prepare the identity without installing the
-service. _make signing-help_ documents the optional manual path, and
-_make signing-status_ validates the result. Automatic setup never changes
-system/admin trust, never grants every application private-key access, never
-writes the generated private key to a regular file, and refuses to overwrite
-an existing item with the same name.
-
-The installer packages a versioned _JankyBorders.app_. The stable application
-identity is intended to preserve macOS screen-recording permission across
-compatible updates and rollbacks. It is not a Developer ID and is not suitable
-for distribution to other Macs.
-
-Manage the per-user LaunchAgent with:
-
-	_make install-service_ ++
-	_make update-service_ ++
-	_make rollback-service_ ++
-	_make service-status_ ++
-	_make service-start_ ++
-	_make service-stop_ ++
-	_make service-restart_ ++
-	_make uninstall-service_
 
 # BUGS
 

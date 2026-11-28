@@ -128,8 +128,8 @@ static void windows_adaptive_disable_attempts(const char* reason) {
   if (!adaptive_failure_logged) {
     fprintf(stderr,
             "[?] Borders: Adaptive color disabled until restart: %s. "
-            "Run 'make request-screen-capture', grant access, then "
-            "'make service-restart'.\n",
+            "Run 'borders --request-screen-capture', grant access, then "
+            "restart borders.\n",
             reason);
     adaptive_failure_logged = true;
   }
