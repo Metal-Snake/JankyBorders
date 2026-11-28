@@ -2,9 +2,12 @@
 
 Last check: none yet
 
-Once a month, upstream [FelixKratz/JankyBorders](https://github.com/FelixKratz/JankyBorders),
-its forks (with [qeesung/JankyBorders](https://github.com/qeesung/JankyBorders), which this
-fork is based on) and the forks of qeesung are checked for work worth taking. A
+Once a month, upstream [FelixKratz/JankyBorders](https://github.com/FelixKratz/JankyBorders)
+and all its forks - forks of forks too, among them
+[qeesung/JankyBorders](https://github.com/qeesung/JankyBorders), which this fork is based
+on - are checked for work worth taking. What is watched is set in
+`scripts/fork-check.conf`; `scripts/fork-check.sh` is generic and comes from the
+`fork-check` skill (replace it with a newer copy from there, keep the conf). A
 SessionStart hook in Claude Code (`scripts/fork-check.sh hook`, set up in the user's own
 settings) reminds when the date above is more than a month old, or missing.
 
@@ -34,7 +37,8 @@ settings) reminds when the date above is more than a month old, or missing.
    three files.
 
 For a full review of every branch (as at the first check), `scripts/fork-check.sh ahead`
-lists all branches with commits upstream's `main` lacks, newest first, without cloning.
+lists all branches with commits upstream's `main` lacks (the default branch of the
+fork network's root), newest first, without cloning.
 
 ## State
 
