@@ -85,9 +85,13 @@ blacklist="Leader Key,CleanShot"
 ```
 
 Invalid lines are reported with file name and line number and skipped.
-Shell scripts that call `borders` themselves, as used by upstream
-JankyBorders, still work: a file whose first line starts with `#!` or that
-calls `borders` is executed instead.
+Shell scripts in the upstream format (files that call `borders` themselves)
+are never run. borders converts them into option lists instead: in place
+with the original kept as `<file>.bak` (`--theme`, or `--file` with `keep`),
+or into the themes folder with the original left untouched (`--file` with
+`copy` or `move`). It always prints what it did. Scripts that need a shell,
+e.g. with variables or `if`, cannot be converted; borders names the line and
+changes nothing.
 
 #### Themes
 Put configuration files into `$HOME/.config/borders/themes` (or

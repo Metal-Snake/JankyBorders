@@ -192,7 +192,8 @@ or file are still applied.
 
 # CONFIGURATION FILES
 
-Themes, files given to *--file* and bordersrc use one of two formats.
+Themes, files given to *--file* and bordersrc are option lists. Scripts in
+the old format are converted, never run.
 
 An *option list* has one option per line, written exactly as on the command
 line. Empty lines and lines starting with # are ignored, and a value may be
@@ -206,11 +207,27 @@ wrapped in double quotes. borders reads it itself and applies it as a whole.
 	active_color=glow(0xff00ffd5) ++
 	blacklist="Leader Key,CleanShot"
 
-A *script* is a shell script that calls *borders* itself, as in upstream
-JankyBorders. A file counts as a script when its first line starts with #!
-or when it contains *borders* as a command. Scripts are executed. When a
-script is loaded with *--file* or *--theme*, the reset is sent before the
-script runs, so the default border can show for a moment.
+A *script in the old format* is a shell script that calls *borders* itself,
+as in upstream JankyBorders; a file counts as one when its first line starts
+with #! or when it contains *borders* as a command. borders never runs it,
+but converts it into an option list: *borders* calls (also with _exec_, a
+trailing _&_, line continuations and several calls), quoted values, comments
+and the upstream array style (options=( ... ) with borders "${options[@]}")
+are supported. Scripts that need a shell (variables, $(...), _if_, pipes,
+other commands) cannot be converted; borders then names the line and
+changes nothing.
+
+What happens to the file, always reported by borders:
+
+	*--theme* _<name>_, or *--file* with _keep_: the file is converted in
+	place, the original script is saved next to it as _<file>.bak_. ++
+	*--file* with _copy_ or _move_: the converted options are saved in the
+	themes folder, the original script is left unchanged where it is. ++
+	At start-up: the file is converted for that start only and left
+	unchanged, with a hint to convert it.
+
+If _<file>.bak_ already exists with a different content, nothing is
+changed. Backups (files ending in .bak) are not listed as themes.
 
 # FILES
 

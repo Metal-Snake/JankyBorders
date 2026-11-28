@@ -45,16 +45,6 @@ static inline bool file_exists(const char* filename) {
   return true;
 }
 
-static inline bool file_setx(const char* filename) {
-  struct stat buffer;
-  if (stat(filename, &buffer) != 0) return false;
-  bool is_executable = buffer.st_mode & S_IXUSR;
-  if (!is_executable && chmod(filename, S_IXUSR | buffer.st_mode) != 0) {
-    return false;
-  }
-  return true;
-}
-
 // Finds the default configuration file (see config_resolve_path for the
 // lookup order). Returns false when there is none.
 static inline bool find_config_file(char* path,
@@ -68,52 +58,6 @@ static inline bool find_config_file(char* path,
                              getenv("XDG_CONFIG_HOME"),
                              getenv("HOME"),
                              file_exists                );
-}
-
-// Executes a configuration script. With wait_for_exit the call blocks until
-// the script has finished and its output goes to the caller's terminal;
-// otherwise the script runs in the background. Returns false when the script
-// could not be started.
-static inline bool run_config_script(const char* path, bool wait_for_exit) {
-  if (!file_setx(path)) {
-    printf("[!] Failed to make config at '%s' executable...\n", path);
-    return false;
-  }
-
-  // waitpid needs SIGCHLD; only a fire-and-forget run may ignore it.
-  if (!wait_for_exit) signal(SIGCHLD, SIG_IGN);
-  signal(SIGPIPE, SIG_IGN);
-
-  pid_t pid = fork();
-  if (pid < 0) return false;
-  if (pid == 0) {
-    alarm(60);
-    char* direct_arguments[] = { (char*)path, NULL };
-    execv(path, direct_arguments);
-
-    // Preserve support for legacy config files without a shebang. Passing
-    // the path as an argument keeps spaces and shell metacharacters literal.
-    if (errno == ENOEXEC) {
-      char* shell_arguments[] = { "/bin/sh", (char*)path, NULL };
-      execv(shell_arguments[0], shell_arguments);
-    }
-    _exit(126);
-  }
-
-  if (wait_for_exit) {
-    int status = 0;
-    while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
-  }
-  return true;
-}
-
-static inline void execute_config_file(const char* name, const char* filename) {
-  char path[PATH_MAX];
-  if (!find_config_file(path, sizeof(path), name, filename)) {
-    debug("No config file found...\n");
-    return;
-  }
-  run_config_script(path, false);
 }
 
 static inline CFArrayRef cfarray_of_cfnumbers(const void* values,

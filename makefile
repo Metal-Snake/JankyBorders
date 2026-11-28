@@ -30,12 +30,12 @@ test: | bin
 	./bin/adaptive_disabled_test
 	clang -std=c99 -Wall -Wextra -Werror -O0 -g tests/config_file_test.c -o bin/config_file_test
 	./bin/config_file_test
+	clang -std=c99 -Wall -Wextra -Werror -O0 -g tests/config_convert_test.c -o bin/config_convert_test
+	./bin/config_convert_test
 	clang -std=c99 -Wall -Wextra -O0 -g -ffunction-sections tests/color_style_test.c src/hashtable.c -Wl,-dead_strip $(LIBS) -o bin/color_style_test
 	./bin/color_style_test
 	clang -std=c99 -Wall -Wextra -O0 -g tests/config_path_test.c -o bin/config_path_test
 	./bin/config_path_test
-	clang -std=c99 -Wall -Wextra -O0 -g tests/config_exec_test.c -o bin/config_exec_test $(LIBS)
-	./bin/config_exec_test
 	clang -std=c99 -Wall -Wextra -Werror -O0 -g tests/test_active_only.c -o bin/test_active_only
 	./bin/test_active_only
 	clang -std=c99 -Wall -Wextra -Werror -O0 -g tests/window_policy_test.c -o bin/window_policy_test
@@ -64,8 +64,8 @@ test-sanitize: | bin
 	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ./bin/config_path_test_sanitize
 	clang -std=c99 -Wall -Wextra -O1 -g $(SANITIZER_FLAGS) tests/config_file_test.c -o bin/config_file_test_sanitize
 	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ./bin/config_file_test_sanitize
-	clang -std=c99 -Wall -Wextra -O1 -g $(SANITIZER_FLAGS) tests/config_exec_test.c -o bin/config_exec_test_sanitize $(LIBS)
-	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ./bin/config_exec_test_sanitize
+	clang -std=c99 -Wall -Wextra -O1 -g $(SANITIZER_FLAGS) tests/config_convert_test.c -o bin/config_convert_test_sanitize
+	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ./bin/config_convert_test_sanitize
 	clang -std=c99 -Wall -Wextra -Werror -O1 -g $(SANITIZER_FLAGS) tests/test_active_only.c -o bin/test_active_only_sanitize
 	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ./bin/test_active_only_sanitize
 	clang -std=c99 -Wall -Wextra -Werror -O1 -g $(SANITIZER_FLAGS) tests/window_policy_test.c -o bin/window_policy_test_sanitize

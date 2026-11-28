@@ -12,6 +12,7 @@
 #include "screen_capture.h"
 #include "config_commands.h"
 #include "config_file.h"
+#include "config_convert.h"
 #include <stdio.h>
 #include <dlfcn.h>
 
@@ -374,49 +375,54 @@ int main(int argc, char** argv) {
 
   // Without options, the appearance comes from the theme set in
   // <config>/borders/config (borders --theme/--file) or else from the
-  // deprecated bordersrc. An option list is read
-  // right here, before the first borders are drawn; a script is run once the
-  // command server accepts its calls.
+  // deprecated bordersrc. It is read here, before the first borders are
+  // drawn. Scripts in the old format are converted in memory, never run;
+  // at start-up nobody watches, so the file itself is left unchanged.
   char config_path[PATH_MAX];
-  bool run_config = false;
   bool use_config = false;
-  bool config_is_theme = false;
   if (!update_mask && !background_server) {
     use_config = config_remembered_file(config_path, sizeof(config_path));
-    config_is_theme = use_config;
     if (!use_config
         && find_config_file(config_path, sizeof(config_path),
                             "borders", "bordersrc")) {
-      // Kept as a fallback for upstream configurations.
       printf("[!] Borders: bordersrc is deprecated, move it into the themes "
              "folder and run borders --theme <name> (see man borders)\n");
       use_config = true;
     }
   }
   if (use_config) {
+    // Name the real file in warnings.
+    char resolved_path[PATH_MAX];
+    const char* location = realpath(config_path, resolved_path)
+                           ? resolved_path
+                           : config_path;
+    const char* name = strrchr(location, '/');
+    name = name ? name + 1 : location;
+
     char* config_text = config_file_read(config_path, NULL);
-    if (!config_text && config_is_theme) {
-      // Unlike the legacy bordersrc, a theme that is not a readable text
-      // file is never executed.
-      printf("[!] Borders: cannot use the theme %s, starting with the "
-             "defaults\n", config_path);
-    } else if (config_text && config_is_theme
-               && config_text_is_script(config_text)
-               && !config_text_calls_borders(config_text)) {
-      printf("[!] Borders: the theme %s is a script that does not call "
-             "borders, starting with the defaults\n", config_path);
-    } else if (config_text && !config_text_is_script(config_text)) {
-      // Name the real file in warnings, e.g. the theme bordersrc links to.
-      char resolved_path[PATH_MAX];
-      config_apply_option_file(realpath(config_path, resolved_path)
-                                   ? resolved_path
-                                   : config_path,
-                               config_text,
-                               &g_settings);
-    } else {
-      run_config = true;
+    if (config_text && config_text_is_script(config_text)) {
+      char error[256];
+      char* converted = config_convert_script(config_text, name, error,
+                                              sizeof(error));
+      free(config_text);
+      config_text = converted;
+      if (converted) {
+        printf("[!] Borders: %s is a script in the old format; it was "
+               "converted for this start only. Run borders --file %s to "
+               "convert the file.\n", location, location);
+      } else {
+        printf("[!] Borders: %s is a script in the old format that cannot "
+               "be converted (%s); starting with the defaults\n", location,
+               error);
+      }
+    } else if (!config_text) {
+      printf("[!] Borders: cannot use %s, starting with the defaults\n",
+             location);
     }
-    free(config_text);
+    if (config_text) {
+      config_apply_option_file(location, config_text, &g_settings);
+      free(config_text);
+    }
   }
 
   load_symbols();
@@ -460,7 +466,6 @@ int main(int argc, char** argv) {
   if (!mach_server_begin(&g_mach_server, message_handler)) {
     error("[!] Borders: Failed to start command server\n");
   }
-  if (run_config) run_config_script(config_path, false);
 
   #ifdef _YABAI_INTEGRATION
   yabai_register_mach_port(&g_windows);

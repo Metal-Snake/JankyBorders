@@ -1,5 +1,6 @@
 #include "config_commands.h"
 #include "config_file.h"
+#include "config_convert.h"
 #include "mach.h"
 #include "parse.h"
 #include "misc/helpers.h"
@@ -122,48 +123,36 @@ static mach_port_t config_service_port(void) {
   return MACH_PORT_NULL;
 }
 
-// Resets the running instance and applies the file at path (an absolute,
-// existing path). given_path is the name used in messages.
-static int config_load_file(const char* path, const char* given_path) {
-  char* text = config_file_read(path, NULL);
-  if (!text) {
-    fprintf(stderr, "[!] Borders: cannot read '%s'\n", given_path);
-    return EXIT_FAILURE;
-  }
-
-  mach_port_t port = config_service_port();
+// Resets the running instance and applies an option list. location_path
+// names the file in warnings ("<file>:<line>").
+static int config_apply_options(const char* location_path,
+                                const char* options_text,
+                                const char* given_path) {
+  char* text = strdup(options_text);
+  mach_port_t port = text ? config_service_port() : MACH_PORT_NULL;
   if (!port) {
     fprintf(stderr, "[!] Borders: could not start the border service\n");
     free(text);
     return EXIT_FAILURE;
   }
 
-  int status = EXIT_SUCCESS;
-  if (config_text_is_script(text)) {
-    // A script calls borders itself, possibly several times, so the reset
-    // has to be sent on its own first.
-    char* reset[] = { "reset" };
-    if (!config_send(port, 1, reset) || !run_config_script(path, true)) {
-      status = EXIT_FAILURE;
-    }
-  } else {
-    // Validate the lines here, so the warnings appear in the terminal, and
-    // send reset plus all usable options as one update.
-    struct config_line lines[CONFIG_FILE_MAX_LINES];
-    int count = config_text_split(text, lines, CONFIG_FILE_MAX_LINES);
-    char* arguments[CONFIG_FILE_MAX_LINES + 1];
-    int argument_count = 0;
-    arguments[argument_count++] = "reset";
+  // Validate the lines here, so the warnings appear in the terminal, and
+  // send reset plus all usable options as one update.
+  struct config_line lines[CONFIG_FILE_MAX_LINES];
+  int count = config_text_split(text, lines, CONFIG_FILE_MAX_LINES);
+  char* arguments[CONFIG_FILE_MAX_LINES + 1];
+  int argument_count = 0;
+  arguments[argument_count++] = "reset";
 
-    struct settings validation_settings = g_settings;
-    for (int i = 0; i < count; ++i) {
-      if (config_apply_line(&lines[i], path, &validation_settings)) {
-        arguments[argument_count++] = lines[i].text;
-      }
+  struct settings validation_settings = g_settings;
+  for (int i = 0; i < count; ++i) {
+    if (config_apply_line(&lines[i], location_path, &validation_settings)) {
+      arguments[argument_count++] = lines[i].text;
     }
-    if (!config_send(port, argument_count, arguments)) status = EXIT_FAILURE;
   }
-
+  int status = config_send(port, argument_count, arguments)
+               ? EXIT_SUCCESS
+               : EXIT_FAILURE;
   mach_port_deallocate(mach_task_self(), port);
   free(text);
   if (status != EXIT_SUCCESS) {
@@ -332,6 +321,12 @@ static int config_list_themes(const char* themes_directory,
     struct dirent* entry;
     while ((entry = readdir(directory)) && count < CONFIG_MAX_THEMES) {
       if (entry->d_name[0] == '.') continue;
+      // Backups of converted scripts are not themes.
+      size_t name_length = strlen(entry->d_name);
+      if (name_length > 4
+          && strcmp(entry->d_name + name_length - 4, ".bak") == 0) {
+        continue;
+      }
       char path[PATH_MAX];
       snprintf(path, sizeof(path), "%s/%s", themes_directory, entry->d_name);
       if (!file_exists(path)) continue;
@@ -354,19 +349,23 @@ static int config_list_themes(const char* themes_directory,
   return EXIT_SUCCESS;
 }
 
-// Checks that path is a usable configuration file before anything is
-// changed (no reset, no copy or move, no new theme setting). Prints the
-// reason when it is not.
-static bool config_check_file(const char* path, const char* given_path) {
+// Reads path as an option list. A script in the old (upstream) format is
+// converted in memory and *was_script is set; scripts are never run.
+// Returns the option text (to be freed by the caller) or NULL after
+// printing why the file cannot be used. Nothing is changed here.
+static char* config_read_options(const char* path,
+                                 const char* given_path,
+                                 bool* was_script) {
+  *was_script = false;
   struct stat info;
   if (stat(path, &info) != 0) {
     fprintf(stderr, "[!] Borders: cannot read '%s'\n", given_path);
-    return false;
+    return NULL;
   }
   if (S_ISDIR(info.st_mode)) {
     fprintf(stderr, "[!] Borders: '%s' is a directory, not a configuration "
             "file\n", given_path);
-    return false;
+    return NULL;
   }
 
   enum config_read_status status;
@@ -379,39 +378,149 @@ static bool config_check_file(const char* path, const char* given_path) {
                            : "cannot be read";
     fprintf(stderr, "[!] Borders: '%s' %s; nothing was changed\n",
             given_path, reason);
+    return NULL;
+  }
+  if (!config_text_is_script(text)) return text;
+
+  char error[256];
+  const char* name = strrchr(path, '/');
+  char* converted = config_convert_script(text, name ? name + 1 : path,
+                                          error, sizeof(error));
+  free(text);
+  if (!converted) {
+    fprintf(stderr, "[!] Borders: '%s' is a script in the old format that "
+            "cannot be converted (%s); nothing was changed. Rewrite it as a "
+            "list of options, see man borders.\n", given_path, error);
+    return NULL;
+  }
+  *was_script = true;
+  return converted;
+}
+
+// Like config_read_options, but also requires at least one valid option,
+// unless the list is empty (an empty theme means "all defaults").
+static char* config_check_file(const char* path,
+                               const char* given_path,
+                               bool* was_script) {
+  char* options = config_read_options(path, given_path, was_script);
+  if (!options) return NULL;
+
+  char* copy = strdup(options);
+  struct config_line lines[CONFIG_FILE_MAX_LINES];
+  int count = copy ? config_text_split(copy, lines, CONFIG_FILE_MAX_LINES)
+                   : 0;
+  struct settings check_settings = g_settings;
+  int valid = 0;
+  g_parse_quiet = true;
+  for (int i = 0; i < count; ++i) {
+    if (config_apply_line(&lines[i], path, &check_settings)) valid++;
+  }
+  g_parse_quiet = false;
+  free(copy);
+
+  if (count > 0 && valid == 0) {
+    fprintf(stderr, "[!] Borders: '%s' contains no valid options; nothing "
+            "was changed\n", given_path);
+    free(options);
+    return NULL;
+  }
+  return options;
+}
+
+// Writes text to path; the new content appears at once (written next to it
+// and renamed).
+static bool config_write_text(const char* path, const char* text) {
+  char temporary[PATH_MAX];
+  snprintf(temporary, sizeof(temporary), "%s.%d.tmp", path, getpid());
+  FILE* file = fopen(temporary, "w");
+  bool written = file && fputs(text, file) >= 0;
+  if (file && fclose(file) != 0) written = false;
+  if (!written || rename(temporary, path) != 0) {
+    unlink(temporary);
     return false;
   }
+  return true;
+}
 
-  bool usable = true;
-  if (config_text_is_script(text)) {
-    // Never run an arbitrary script: it must at least call borders.
-    if (!config_text_calls_borders(text)) {
-      fprintf(stderr, "[!] Borders: '%s' is a script that does not call "
-              "borders, so it is not run; nothing was changed\n",
-              given_path);
-      usable = false;
-    }
-  } else {
-    // An option list needs at least one valid option, unless it is empty
-    // (an empty theme means "all defaults"). The warnings for the single
-    // lines follow when the file is applied.
-    struct config_line lines[CONFIG_FILE_MAX_LINES];
-    int count = config_text_split(text, lines, CONFIG_FILE_MAX_LINES);
-    struct settings check_settings = g_settings;
-    int valid = 0;
-    g_parse_quiet = true;
-    for (int i = 0; i < count; ++i) {
-      if (config_apply_line(&lines[i], path, &check_settings)) valid++;
-    }
-    g_parse_quiet = false;
-    if (count > 0 && valid == 0) {
-      fprintf(stderr, "[!] Borders: '%s' contains no valid options; nothing "
-              "was changed\n", given_path);
-      usable = false;
-    }
+// True when the file exists and contains exactly text.
+static bool config_file_contains(const char* path, const char* text) {
+  char* content = config_file_read(path, NULL);
+  bool equal = content && strcmp(content, text) == 0;
+  free(content);
+  return equal;
+}
+
+static bool config_files_equal(const char* first, const char* second);
+static bool config_copy_file(const char* source, const char* destination);
+
+// Converts the script at path in place: the original is kept as path.bak.
+// Checks first that path.bak is free (or already holds this original).
+static bool config_convert_in_place(const char* path, const char* options) {
+  char backup[PATH_MAX];
+  if (snprintf(backup, sizeof(backup), "%s.bak", path) >= (int)sizeof(backup)) {
+    return false;
   }
-  free(text);
-  return usable;
+  if (file_exists(backup) && !config_files_equal(path, backup)) {
+    fprintf(stderr, "[!] Borders: '%s' is a script in the old format and "
+            "would be converted, but %s already exists with a different "
+            "content; nothing was changed\n", path, backup);
+    return false;
+  }
+  if (!file_exists(backup) && !config_copy_file(path, backup)) {
+    fprintf(stderr, "[!] Borders: could not save the original script as %s; "
+            "nothing was changed\n", backup);
+    return false;
+  }
+  if (!config_write_text(path, options)) {
+    fprintf(stderr, "[!] Borders: could not write the converted %s; the "
+            "original script is unchanged\n", path);
+    return false;
+  }
+  printf("Converted %s from the old script format to a list of options.\n"
+         "The original script is saved as %s\n", path, backup);
+  return true;
+}
+
+// Writes the converted options of the script at path into the themes folder
+// (for --copy/--move). The original script is never changed or moved.
+static bool config_convert_into_themes(const char* path,
+                                       const char* options,
+                                       enum config_file_import mode,
+                                       const char* themes_directory,
+                                       char* destination,
+                                       size_t destination_size) {
+  const char* name = strrchr(path, '/') + 1;
+  if (!config_theme_reference_is_valid(name)
+      || snprintf(destination, destination_size, "%s/%s", themes_directory,
+                  name) >= (int)destination_size) {
+    fprintf(stderr, "[!] Borders: '%s' cannot be a theme name (it must not "
+            "start with '.'); nothing was changed\n", name);
+    return false;
+  }
+  mkdir(themes_directory, 0755);
+
+  if (file_exists(destination)) {
+    if (!config_file_contains(destination, options)) {
+      fprintf(stderr, "[!] Borders: %s already exists with a different "
+              "content; nothing was changed. Rename the file or remove that "
+              "theme first.\n", destination);
+      return false;
+    }
+    printf("Converted %s from the old script format; %s already contains "
+           "the same options, so it was not written again.\n", path,
+           destination);
+  } else if (!config_write_text(destination, options)) {
+    fprintf(stderr, "[!] Borders: could not write %s\n", destination);
+    return false;
+  } else {
+    printf("Converted %s from the old script format to a list of options "
+           "and saved it as %s\n", path, destination);
+  }
+  printf(mode == CONFIG_FILE_IMPORT_MOVE
+         ? "The original script was left in place at %s (converted, not "
+           "moved)\n"
+         : "The original script %s is unchanged\n", path);
+  return true;
 }
 
 // Copies source to destination, which must not exist yet. Keeps the
@@ -524,13 +633,16 @@ int config_command_file(const char* given_path, int import_override) {
     fprintf(stderr, "[!] Borders: cannot read '%s'\n", given_path);
     return EXIT_FAILURE;
   }
-  if (!config_check_file(path, given_path)) return EXIT_FAILURE;
+  bool was_script = false;
+  char* options = config_check_file(path, given_path, &was_script);
+  if (!options) return EXIT_FAILURE;
 
   char themes_directory[PATH_MAX];
   char settings_file[PATH_MAX];
   if (!config_theme_paths(themes_directory, sizeof(themes_directory),
                           settings_file, sizeof(settings_file))) {
     fprintf(stderr, "[!] Borders: cannot determine the config directory\n");
+    free(options);
     return EXIT_FAILURE;
   }
 
@@ -544,29 +656,39 @@ int config_command_file(const char* given_path, int import_override) {
                    && strncmp(path, real_themes_directory,
                               directory_length) == 0
                    && config_theme_reference_is_valid(name);
+  enum config_file_import mode =
+      in_themes ? CONFIG_FILE_IMPORT_KEEP
+      : import_override >= 0 ? (enum config_file_import)import_override
+                             : config_read_file_import(settings_file);
 
   const char* theme_reference = in_themes ? name : path;
-  char load_path[PATH_MAX];
-  snprintf(load_path, sizeof(load_path), "%s", path);
-
-  if (!in_themes) {
-    enum config_file_import mode =
-        import_override >= 0 ? (enum config_file_import)import_override
-                             : config_read_file_import(settings_file);
-    if (mode == CONFIG_FILE_IMPORT_KEEP) {
-      printf("Kept %s in place (not copied into the themes folder)\n", path);
-    } else {
-      if (!config_import_file(path, mode, themes_directory, load_path,
-                              sizeof(load_path))) {
-        return EXIT_FAILURE;
-      }
-      theme_reference = name;
+  char theme_path[PATH_MAX];
+  snprintf(theme_path, sizeof(theme_path), "%s", path);
+  bool ready;
+  if (was_script && mode == CONFIG_FILE_IMPORT_KEEP) {
+    ready = config_convert_in_place(path, options);
+  } else if (was_script) {
+    ready = config_convert_into_themes(path, options, mode, themes_directory,
+                                       theme_path, sizeof(theme_path));
+    theme_reference = name;
+  } else if (mode == CONFIG_FILE_IMPORT_KEEP) {
+    if (!in_themes) {
+      printf("Kept %s in place (not copied into the themes folder)\n",
+             path);
     }
+    ready = true;
+  } else {
+    ready = config_import_file(path, mode, themes_directory, theme_path,
+                               sizeof(theme_path));
+    theme_reference = name;
   }
 
-  int status = config_load_file(load_path, given_path);
-  if (status == EXIT_SUCCESS) config_write_theme(settings_file,
-                                                 theme_reference);
+  int status = ready ? config_apply_options(theme_path, options, given_path)
+                     : EXIT_FAILURE;
+  if (status == EXIT_SUCCESS) {
+    config_write_theme(settings_file, theme_reference);
+  }
+  free(options);
   return status;
 }
 
@@ -598,7 +720,16 @@ int config_command_theme(const char* name, int import_override) {
     char bordersrc[PATH_MAX];
     if (find_config_file(bordersrc, sizeof(bordersrc), "borders",
                          "bordersrc")) {
-      return config_load_file(bordersrc, bordersrc);
+      bool was_script = false;
+      char* options = config_check_file(bordersrc, bordersrc, &was_script);
+      if (!options) return EXIT_FAILURE;
+      if (was_script) {
+        printf("%s is a script in the old format; it was converted for this "
+               "time only, the file is unchanged\n", bordersrc);
+      }
+      int status = config_apply_options(bordersrc, options, bordersrc);
+      free(options);
+      return status;
     }
     // No bordersrc: just return to the defaults.
     mach_port_t port = config_service_port();
@@ -624,11 +755,16 @@ int config_command_theme(const char* name, int import_override) {
             name);
     return EXIT_FAILURE;
   }
-  if (!config_check_file(theme_path, name)) return EXIT_FAILURE;
-
-  int status = config_load_file(theme_path, name);
-  if (status == EXIT_SUCCESS) {
-    config_write_theme(settings_file, name);
+  bool was_script = false;
+  char* options = config_check_file(theme_path, name, &was_script);
+  if (!options) return EXIT_FAILURE;
+  if (was_script && !config_convert_in_place(theme_path, options)) {
+    free(options);
+    return EXIT_FAILURE;
   }
+
+  int status = config_apply_options(theme_path, options, name);
+  if (status == EXIT_SUCCESS) config_write_theme(settings_file, name);
+  free(options);
   return status;
 }
