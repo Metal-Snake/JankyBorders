@@ -61,6 +61,14 @@ verification boundary.
 	instance, active_color=0xff00ff00 creates a green border.
 
 *adaptive_color=<mode>*
+	*Disabled in this build.* _active_ and _focus_ are rejected with a
+	message; _off_ is still accepted. Once *borders* has taken a screen
+	capture, macOS ignores the relative ordering of its existing border
+	windows: when an application raises its windows, their borders stay behind
+	other applications' windows. The code is still present; building with
+	_make EXTRA_CFLAGS=-DADAPTIVE_COLOR_ENABLED=1_ turns the option back on. The rest of this
+	description applies to such a build.
+
 	Controls automatic contrast colors for the focused window. The default
 	_off_ preserves _active_color_. _active_ samples pixels just inside each
 	window edge and independently selects pure black or pure white for each
@@ -132,7 +140,8 @@ verification boundary.
 	After granting access in System Settings, restart *borders*. A normal start
 	never invokes this option, so login does not trigger the prompt. macOS
 	attaches the permission to the binary or to the application that starts it
-	(for example the terminal).
+	(for example the terminal). While _adaptive_color_ is disabled, this
+	permission is not needed.
 
 If an instance of *borders* is already running, subsequent invocations will
 update the existing process with the new arguments.

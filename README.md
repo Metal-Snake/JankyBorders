@@ -101,6 +101,15 @@ borders "${options[@]}"
 
 #### Adapting the focused border to window-edge colors
 
+> **Disabled in this build.** `adaptive_color=active` and
+> `adaptive_color=focus` are rejected with a message; `adaptive_color=off` is
+> still accepted. Once `borders` has taken a screen capture, macOS ignores the
+> relative ordering of its existing border windows: when an application raises
+> its windows, their borders stay behind other applications' windows. The code
+> is still present. To turn the option back on, build with
+> `make clean && make EXTRA_CFLAGS=-DADAPTIVE_COLOR_ENABLED=1`. The rest of
+> this section describes such a build.
+
 Adaptive color is disabled by default. It provides two process-wide sampling
 modes. `active` keeps the high-contrast behavior and independently chooses
 pure black or pure white for each edge. `focus` combines the luminance from all

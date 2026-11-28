@@ -5,25 +5,29 @@ SAFETY_TEST_FILES = tests/safety_tests.c src/parse.c src/mach.c src/hashtable.c
 SANITIZER_FLAGS = -fsanitize=address -fsanitize=undefined -fno-omit-frame-pointer
 THREAD_SANITIZER_FLAGS = -fsanitize=thread -fno-omit-frame-pointer
 DEPLOYMENT_FLAGS = -mmacosx-version-min=14.0
+# Extra compiler flags, e.g. make EXTRA_CFLAGS=-DADAPTIVE_COLOR_ENABLED=1
+EXTRA_CFLAGS ?=
 
 all: bin/borders
 
 bin/borders: $(FILES) $(HEADERS) makefile | bin
-	clang -std=c99 $(DEPLOYMENT_FLAGS) -O3 -g $(FILES) -o bin/borders $(LIBS)
+	clang -std=c99 $(DEPLOYMENT_FLAGS) $(EXTRA_CFLAGS) -O3 -g $(FILES) -o bin/borders $(LIBS)
 
 debug: | bin
-	clang -std=c99 $(DEPLOYMENT_FLAGS) -O0 -g -DDEBUG $(FILES) -o bin/debug $(LIBS)
+	clang -std=c99 $(DEPLOYMENT_FLAGS) $(EXTRA_CFLAGS) -O0 -g -DDEBUG $(FILES) -o bin/debug $(LIBS)
 
 warnings: | bin
-	clang -std=c99 $(DEPLOYMENT_FLAGS) -Wall -Wextra -Werror -O0 -g $(FILES) -o bin/warnings-check $(LIBS)
+	clang -std=c99 $(DEPLOYMENT_FLAGS) $(EXTRA_CFLAGS) -Wall -Wextra -Werror -O0 -g $(FILES) -o bin/warnings-check $(LIBS)
 
 asan: | bin
-	clang -std=c99 $(DEPLOYMENT_FLAGS) -Wall -g -fsanitize=address -fsanitize=undefined -fno-omit-frame-pointer -g $(FILES) -o bin/debug $(LIBS)
+	clang -std=c99 $(DEPLOYMENT_FLAGS) $(EXTRA_CFLAGS) -Wall -g -fsanitize=address -fsanitize=undefined -fno-omit-frame-pointer -g $(FILES) -o bin/debug $(LIBS)
 	./bin/debug
 
 test: | bin
-	clang -std=c99 -Wall -Wextra -O0 -g -Isrc $(SAFETY_TEST_FILES) -o bin/safety_tests $(LIBS)
+	clang -std=c99 -Wall -Wextra -O0 -g -Isrc -DADAPTIVE_COLOR_ENABLED=1 $(SAFETY_TEST_FILES) -o bin/safety_tests $(LIBS)
 	./bin/safety_tests
+	clang -std=c99 -Wall -Wextra -Werror -O0 -g -Isrc tests/adaptive_disabled_test.c src/parse.c src/mach.c src/hashtable.c -o bin/adaptive_disabled_test $(LIBS)
+	./bin/adaptive_disabled_test
 	clang -std=c99 -Wall -Wextra -O0 -g -ffunction-sections tests/color_style_test.c src/hashtable.c -Wl,-dead_strip $(LIBS) -o bin/color_style_test
 	./bin/color_style_test
 	clang -std=c99 -Wall -Wextra -O0 -g tests/config_path_test.c -o bin/config_path_test
@@ -50,7 +54,7 @@ test: | bin
 	./bin/mission_control_test
 
 test-sanitize: | bin
-	clang -std=c99 -Wall -Wextra -O1 -g $(SANITIZER_FLAGS) -Isrc $(SAFETY_TEST_FILES) -o bin/safety_tests_sanitize $(LIBS)
+	clang -std=c99 -Wall -Wextra -O1 -g $(SANITIZER_FLAGS) -Isrc -DADAPTIVE_COLOR_ENABLED=1 $(SAFETY_TEST_FILES) -o bin/safety_tests_sanitize $(LIBS)
 	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ./bin/safety_tests_sanitize
 	clang -std=c99 -Wall -Wextra -O1 -g $(SANITIZER_FLAGS) tests/color_style_test.c src/hashtable.c -o bin/color_style_test_sanitize $(LIBS)
 	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ./bin/color_style_test_sanitize

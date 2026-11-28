@@ -424,6 +424,7 @@ static uint32_t parse_settings_internal(struct settings* settings,
         update_mask |= BORDER_UPDATE_MASK_RECREATE_ALL;
       }
     }
+#if ADAPTIVE_COLOR_ENABLED
     else if (strcmp(arguments[i], "adaptive_color=active") == 0) {
       if (global_controls) {
         settings->adaptive_color = ADAPTIVE_COLOR_MODE_ACTIVE;
@@ -436,6 +437,15 @@ static uint32_t parse_settings_internal(struct settings* settings,
         update_mask |= BORDER_UPDATE_MASK_ADAPTIVE;
       }
     }
+#else
+    else if (strcmp(arguments[i], "adaptive_color=active") == 0
+             || strcmp(arguments[i], "adaptive_color=focus") == 0) {
+      // See ADAPTIVE_COLOR_ENABLED in adaptive_color.h for the reason.
+      printf("[!] Borders: '%s' is disabled in this build, because screen "
+             "captures break the stacking order of the borders\n",
+             arguments[i]);
+    }
+#endif
     else if (strcmp(arguments[i], "adaptive_color=off") == 0) {
       if (global_controls) {
         settings->adaptive_color = ADAPTIVE_COLOR_MODE_OFF;

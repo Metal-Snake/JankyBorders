@@ -4,6 +4,17 @@
 #include <stddef.h>
 #include <stdint.h>
 
+// adaptive_color=active|focus is disabled by default. Once the process has
+// taken a ScreenCaptureKit screenshot, macOS ignores the relative ordering of
+// the existing border windows: when an application raises its windows, their
+// borders stay behind other applications' windows. Newly created border
+// windows are not affected. The code stays in place; build with
+// -DADAPTIVE_COLOR_ENABLED=1 to turn the option back on, for example after
+// moving the capture into a separate process.
+#ifndef ADAPTIVE_COLOR_ENABLED
+#define ADAPTIVE_COLOR_ENABLED 0
+#endif
+
 #define ADAPTIVE_COLOR_IMAGE_WIDTH 128u
 #define ADAPTIVE_COLOR_IMAGE_HEIGHT 128u
 #define ADAPTIVE_COLOR_SIDE_COUNT 4u
