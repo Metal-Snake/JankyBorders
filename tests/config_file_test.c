@@ -112,6 +112,18 @@ static void test_settings_values(void) {
          == 0);
   free(updated);
 
+  assert(config_setting_key_is_known("file_import", 11));
+  enum config_file_import mode = CONFIG_FILE_IMPORT_KEEP;
+  assert(config_file_import_parse("move", &mode));
+  assert(mode == CONFIG_FILE_IMPORT_MOVE);
+  assert(config_file_import_parse("copy", &mode));
+  assert(mode == CONFIG_FILE_IMPORT_COPY);
+  assert(config_file_import_parse("keep", &mode));
+  assert(mode == CONFIG_FILE_IMPORT_KEEP);
+  assert(!config_file_import_parse("Move", &mode));
+  assert(!config_file_import_parse("", &mode));
+  assert(mode == CONFIG_FILE_IMPORT_KEEP);
+
   assert(config_setting_key_is_known("theme", 5));
   assert(!config_setting_key_is_known("themes", 6));
   assert(!config_setting_key_is_known("them", 4));

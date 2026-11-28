@@ -96,12 +96,20 @@ Put configuration files into `$HOME/.config/borders/themes` (or
 borders --theme           # list the themes, * marks the current one
 borders --theme neon      # reset to the defaults and apply the theme "neon"
 borders --file ~/x.conf   # the same for any file
+borders --file ~/x.conf --copy   # ... and copy it into the themes folder
 borders --theme --clear   # remove the theme setting
 ```
 The choice is stored as `theme=<name>` (or an absolute path for `--file`) in
 `$HOME/.config/borders/config`, the settings file of borders itself, and used
 whenever `borders` starts without options. If no instance is running,
 `--theme` and `--file` start one in the background.
+
+A file given to `--file` that is not in the themes folder is kept where it is
+by default. Set `file_import=copy` or `file_import=move` in the config file to
+copy or move such files into the themes folder instead, or pass `--keep`,
+`--copy` or `--move` after `--file` for a single call. borders always prints
+what it did, for example
+`Copied /Users/me/x.conf to /Users/me/.config/borders/themes/x.conf`.
 
 `bordersrc` from upstream JankyBorders (`$HOME/.config/borders/bordersrc`,
 `$XDG_CONFIG_HOME/borders/bordersrc` or `$HOME/.bordersrc`) is deprecated. It

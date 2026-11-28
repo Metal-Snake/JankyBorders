@@ -1,6 +1,7 @@
 #pragma once
 #include <stdbool.h>
 #include "border.h"
+#include "config_file.h"
 
 // Command line option that loads a configuration file: borders --file <path>
 #define FILE_OPT "--file"
@@ -8,6 +9,10 @@
 #define THEME_OPT "--theme"
 // borders --theme --clear: forget the remembered theme, use bordersrc again
 #define CLEAR_THEME_OPT "--clear"
+// Override the file_import setting for one --file call
+#define FILE_KEEP_OPT "--keep"
+#define FILE_COPY_OPT "--copy"
+#define FILE_MOVE_OPT "--move"
 // Internal: start the border service with default settings and without
 // reading bordersrc. Used by --file/--theme when no instance is running.
 #define BACKGROUND_SERVER_OPT "--background-server"
@@ -24,14 +29,23 @@ uint32_t config_apply_option_file(const char* path,
 // applies the file (starting the service in the background if needed) and
 // sets it as theme in <config>/borders/config: by name for a file from the
 // themes folder, otherwise by absolute path.
-int config_command_file(const char* path);
+//
+// A file outside the themes folder is kept, copied or moved into it as set
+// by file_import in the config file; import_override (a value of enum
+// config_file_import, or -1 for the setting) overrides that for one call.
+// What happened, and where the file went, is always printed.
+int config_command_file(const char* path, int import_override);
+
+// Recognises --keep, --copy and --move.
+bool config_file_import_option(const char* argument,
+                               enum config_file_import* mode);
 
 // borders --theme [<name>|<absolute path>|--clear]: without an argument,
 // lists the themes in <config>/borders/themes; with a name, loads that theme
 // like --file and sets it as theme in <config>/borders/config; with an
 // absolute path, works like --file; with --clear, removes the theme setting
 // and loads the deprecated bordersrc (or the defaults) again.
-int config_command_theme(const char* name);
+int config_command_theme(const char* name, int import_override);
 
 // The file to use at start-up: the theme set in <config>/borders/config, if
 // there is one and its file exists. Warns about a missing theme file and

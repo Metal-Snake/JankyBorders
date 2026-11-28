@@ -8,9 +8,9 @@ JankyBorders - A window border system for macOS
 
 *borders [options]*
 
-*borders --file* _<path>_
+*borders --file* _<path>_ [_--keep_ | _--copy_ | _--move_]
 
-*borders --theme* [_<name>_ | _<path>_ | _--clear_]
+*borders --theme* [_<name>_ | _<path>_ [_--keep_ | _--copy_ | _--move_] | _--clear_]
 
 *borders --screen-capture-status*
 
@@ -139,7 +139,7 @@ verification boundary.
 	per-window settings made with *apply-to*. For example, borders reset
 	width=3.0 leaves a border with the default colors and a width of 3.0.
 
-*--file* _<path>_
+*--file* _<path>_ [_--keep_ | _--copy_ | _--move_]
 	Loads a configuration file (see CONFIGURATION FILES) into the running
 	instance: all options are reset to their defaults and the file is applied.
 	Invalid lines are reported with the file name and line number and are
@@ -148,7 +148,15 @@ verification boundary.
 	next start as well: a file from the themes folder by its name, any other
 	file by its absolute path.
 
-*--theme* [_<name>_ | _<path>_ | _--clear_]
+	A file outside the themes folder is kept where it is, copied into the
+	themes folder or moved there, as set by _file_import_ in <config>/config
+	(default: keep). _--keep_, _--copy_ or _--move_ overrides that for one
+	call. borders always prints what it did and where the file went. A copied
+	or moved file is used and remembered by its name. If the themes folder
+	already contains a file with that name and a different content, nothing
+	is copied or moved and borders exits with an error.
+
+*--theme* [_<name>_ | _<path>_ [_--keep_ | _--copy_ | _--move_] | _--clear_]
 	Without an argument, lists the themes in the themes folder (see FILES)
 	and marks the current one. With a name, loads that theme like *--file*
 	and sets it as theme in <config>/config. An absolute path works like
@@ -220,6 +228,10 @@ _<config>/config_
 	_theme=<name>|<path>_ ++
 	The theme used at start-up: a file in the themes folder or an absolute
 	path. If it no longer exists, borders warns and falls back to bordersrc.
+
+	_file_import=keep|copy|move_ ++
+	What *--file* does with a file outside the themes folder (default:
+	keep).
 
 _<config>/bordersrc_
 	Deprecated. Used at start-up only when no theme is set, with a warning.

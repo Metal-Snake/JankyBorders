@@ -118,17 +118,42 @@ static inline int config_text_split(char* text,
 }
 
 // borders' own settings in <config>/borders, in the option-list format
-// ("key=value" lines). Known keys: CONFIG_KEY_THEME.
+// ("key=value" lines). Known keys: CONFIG_KEY_THEME, CONFIG_KEY_FILE_IMPORT.
 #define CONFIG_SETTINGS_FILE "config"
 // The active theme: a name (a file in <config>/borders/themes) or an
 // absolute path. Written by --theme and --file.
 #define CONFIG_KEY_THEME "theme"
+// What --file does with a file outside the themes folder: keep, copy or move.
+#define CONFIG_KEY_FILE_IMPORT "file_import"
+
+enum config_file_import {
+  CONFIG_FILE_IMPORT_KEEP,  // use the file where it is (default)
+  CONFIG_FILE_IMPORT_COPY,  // copy it into the themes folder
+  CONFIG_FILE_IMPORT_MOVE,  // move it into the themes folder
+};
 
 // True for keys that the settings file may contain.
 static inline bool config_setting_key_is_known(const char* key,
                                                size_t key_length) {
-  return key_length == strlen(CONFIG_KEY_THEME)
-         && strncmp(key, CONFIG_KEY_THEME, key_length) == 0;
+  const char* known[] = { CONFIG_KEY_THEME, CONFIG_KEY_FILE_IMPORT };
+  for (size_t i = 0; i < sizeof(known) / sizeof(known[0]); ++i) {
+    if (key_length == strlen(known[i])
+        && strncmp(key, known[i], key_length) == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Parses "keep", "copy" or "move". Returns false for anything else.
+static inline bool config_file_import_parse(const char* value,
+                                            enum config_file_import* mode) {
+  if (!value || !mode) return false;
+  if (strcmp(value, "keep") == 0) *mode = CONFIG_FILE_IMPORT_KEEP;
+  else if (strcmp(value, "copy") == 0) *mode = CONFIG_FILE_IMPORT_COPY;
+  else if (strcmp(value, "move") == 0) *mode = CONFIG_FILE_IMPORT_MOVE;
+  else return false;
+  return true;
 }
 
 // Finds "key=value" in a settings text and copies the value (without

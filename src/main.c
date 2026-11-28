@@ -324,19 +324,32 @@ int main(int argc, char** argv) {
 
   // borders --file <path> and borders --theme [<name>] load a configuration
   // file into the running service (starting it if necessary) and exit.
-  if (argc >= 2 && strcmp(argv[1], FILE_OPT) == 0) {
-    if (argc != 3) {
-      fprintf(stderr, "Usage: borders --file <path>\n");
+  // Both accept one of --keep/--copy/--move before or after the file.
+  if (argc >= 2 && (strcmp(argv[1], FILE_OPT) == 0
+                    || strcmp(argv[1], THEME_OPT) == 0)) {
+    bool is_file = strcmp(argv[1], FILE_OPT) == 0;
+    const char* target = NULL;
+    int import_override = -1;
+    bool usage_error = argc > 4;
+    for (int i = 2; i < argc && !usage_error; ++i) {
+      enum config_file_import mode;
+      if (config_file_import_option(argv[i], &mode)) {
+        usage_error = import_override >= 0;
+        import_override = (int)mode;
+      } else if (!target) {
+        target = argv[i];
+      } else {
+        usage_error = true;
+      }
+    }
+    if (usage_error || (is_file && !target)) {
+      fprintf(stderr, "Usage: borders --file <path> [--keep|--copy|--move]\n"
+                      "       borders --theme [<name>|<path> [--keep|--copy|"
+                      "--move]|--clear]\n");
       return EXIT_FAILURE;
     }
-    return config_command_file(argv[2]);
-  }
-  if (argc >= 2 && strcmp(argv[1], THEME_OPT) == 0) {
-    if (argc > 3) {
-      fprintf(stderr, "Usage: borders --theme [<name>]\n");
-      return EXIT_FAILURE;
-    }
-    return config_command_theme(argc == 3 ? argv[2] : NULL);
+    return is_file ? config_command_file(target, import_override)
+                   : config_command_theme(target, import_override);
   }
 
   // Started by --file/--theme: default settings, no bordersrc.

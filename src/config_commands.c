@@ -227,19 +227,43 @@ static void config_check_settings(const char* path, const char* text) {
   free(copy);
 }
 
+// Reads one value from the settings file. Returns false when it is not set.
+static bool config_read_setting(const char* settings_file,
+                                const char* key,
+                                char* value,
+                                size_t value_size,
+                                bool check_settings) {
+  char* text = config_file_read(settings_file, NULL);
+  if (!text) return false;
+  if (check_settings) config_check_settings(settings_file, text);
+  bool found = config_text_get_value(text, key, value, value_size);
+  free(text);
+  return found;
+}
+
 // Reads the theme reference (name or absolute path) from the settings file.
 // Returns false when no theme is set.
 static bool config_read_theme(const char* settings_file,
                               char* reference,
                               size_t reference_size,
                               bool check_settings) {
-  char* text = config_file_read(settings_file, NULL);
-  if (!text) return false;
-  if (check_settings) config_check_settings(settings_file, text);
-  bool found = config_text_get_value(text, CONFIG_KEY_THEME, reference,
-                                     reference_size);
-  free(text);
-  return found;
+  return config_read_setting(settings_file, CONFIG_KEY_THEME, reference,
+                             reference_size, check_settings);
+}
+
+// The file_import setting; keep when it is missing or invalid.
+static enum config_file_import config_read_file_import(
+    const char* settings_file) {
+  char value[32];
+  enum config_file_import mode = CONFIG_FILE_IMPORT_KEEP;
+  if (config_read_setting(settings_file, CONFIG_KEY_FILE_IMPORT, value,
+                          sizeof(value), false)
+      && !config_file_import_parse(value, &mode)) {
+    printf("[?] Borders: %s: invalid %s '%s', using keep\n", settings_file,
+           CONFIG_KEY_FILE_IMPORT, value);
+    mode = CONFIG_FILE_IMPORT_KEEP;
+  }
+  return mode;
 }
 
 // Sets (or, with a NULL reference, removes) the theme in the settings file,
@@ -331,35 +355,172 @@ static int config_list_themes(const char* themes_directory,
   return EXIT_SUCCESS;
 }
 
-int config_command_file(const char* given_path) {
+// Copies source to destination, which must not exist yet. Keeps the
+// permission bits, so a script stays executable.
+static bool config_copy_file(const char* source, const char* destination) {
+  int input = open(source, O_RDONLY);
+  if (input < 0) return false;
+  struct stat info;
+  if (fstat(input, &info) != 0) {
+    close(input);
+    return false;
+  }
+  int output = open(destination, O_WRONLY | O_CREAT | O_EXCL,
+                    info.st_mode & 0777);
+  if (output < 0) {
+    close(input);
+    return false;
+  }
+
+  bool copied = true;
+  char buffer[16384];
+  ssize_t length;
+  while ((length = read(input, buffer, sizeof(buffer))) > 0) {
+    if (write(output, buffer, (size_t)length) != length) {
+      copied = false;
+      break;
+    }
+  }
+  if (length < 0) copied = false;
+  close(input);
+  if (close(output) != 0) copied = false;
+  if (!copied) unlink(destination);
+  return copied;
+}
+
+// True when both files can be read and have the same content.
+static bool config_files_equal(const char* first, const char* second) {
+  char* first_text = config_file_read(first, NULL);
+  char* second_text = config_file_read(second, NULL);
+  bool equal = first_text && second_text
+               && strcmp(first_text, second_text) == 0;
+  free(first_text);
+  free(second_text);
+  return equal;
+}
+
+// Copies or moves path into the themes folder and reports what happened.
+// On success destination holds the new path of the theme.
+static bool config_import_file(const char* path,
+                               enum config_file_import mode,
+                               const char* themes_directory,
+                               char* destination,
+                               size_t destination_size) {
+  const char* name = strrchr(path, '/') + 1;
+  if (!config_theme_reference_is_valid(name)) {
+    fprintf(stderr, "[!] Borders: '%s' cannot be a theme name (it must not "
+            "start with '.')\n", name);
+    return false;
+  }
+  if (snprintf(destination, destination_size, "%s/%s", themes_directory,
+               name) >= (int)destination_size) {
+    return false;
+  }
+  mkdir(themes_directory, 0755);
+
+  bool move = mode == CONFIG_FILE_IMPORT_MOVE;
+  if (file_exists(destination)) {
+    if (!config_files_equal(path, destination)) {
+      fprintf(stderr, "[!] Borders: %s already exists with a different "
+              "content; nothing was %s. Rename the file or remove that "
+              "theme first.\n", destination, move ? "moved" : "copied");
+      return false;
+    }
+    if (move) {
+      unlink(path);
+      printf("Moved %s to %s (an identical theme was already there, the "
+             "original was removed)\n", path, destination);
+    } else {
+      printf("Not copied: %s already contains the same theme\n",
+             destination);
+    }
+    return true;
+  }
+
+  if (move) {
+    // rename only works within one volume; otherwise copy and delete.
+    bool moved = rename(path, destination) == 0
+                 || (errno == EXDEV && config_copy_file(path, destination)
+                     && unlink(path) == 0);
+    if (!moved) {
+      fprintf(stderr, "[!] Borders: could not move %s to %s\n", path,
+              destination);
+      return false;
+    }
+    printf("Moved %s to %s\n", path, destination);
+  } else {
+    if (!config_copy_file(path, destination)) {
+      fprintf(stderr, "[!] Borders: could not copy %s to %s\n", path,
+              destination);
+      return false;
+    }
+    printf("Copied %s to %s\n", path, destination);
+  }
+  return true;
+}
+
+int config_command_file(const char* given_path, int import_override) {
   char path[PATH_MAX];
   if (!realpath(given_path, path) || !file_exists(path)) {
     fprintf(stderr, "[!] Borders: cannot read '%s'\n", given_path);
     return EXIT_FAILURE;
   }
 
-  int status = config_load_file(path, given_path);
   char themes_directory[PATH_MAX];
   char settings_file[PATH_MAX];
-  if (status == EXIT_SUCCESS
-      && config_theme_paths(themes_directory, sizeof(themes_directory),
-                            settings_file, sizeof(settings_file))) {
-    // A file from the themes folder is remembered by its name, so the
-    // listing marks it; any other file by its absolute path.
-    char real_themes_directory[PATH_MAX];
-    const char* name = strrchr(path, '/') + 1;
-    size_t directory_length = (size_t)(name - 1 - path);
-    bool in_themes = realpath(themes_directory, real_themes_directory)
-                     && strlen(real_themes_directory) == directory_length
-                     && strncmp(path, real_themes_directory,
-                                directory_length) == 0
-                     && config_theme_reference_is_valid(name);
-    config_write_theme(settings_file, in_themes ? name : path);
+  if (!config_theme_paths(themes_directory, sizeof(themes_directory),
+                          settings_file, sizeof(settings_file))) {
+    fprintf(stderr, "[!] Borders: cannot determine the config directory\n");
+    return EXIT_FAILURE;
   }
+
+  // A file from the themes folder is remembered by its name, so the listing
+  // marks it; nothing needs to be imported.
+  char real_themes_directory[PATH_MAX];
+  const char* name = strrchr(path, '/') + 1;
+  size_t directory_length = (size_t)(name - 1 - path);
+  bool in_themes = realpath(themes_directory, real_themes_directory)
+                   && strlen(real_themes_directory) == directory_length
+                   && strncmp(path, real_themes_directory,
+                              directory_length) == 0
+                   && config_theme_reference_is_valid(name);
+
+  const char* theme_reference = in_themes ? name : path;
+  char load_path[PATH_MAX];
+  snprintf(load_path, sizeof(load_path), "%s", path);
+
+  if (!in_themes) {
+    enum config_file_import mode =
+        import_override >= 0 ? (enum config_file_import)import_override
+                             : config_read_file_import(settings_file);
+    if (mode == CONFIG_FILE_IMPORT_KEEP) {
+      printf("Kept %s in place (not copied into the themes folder)\n", path);
+    } else {
+      if (!config_import_file(path, mode, themes_directory, load_path,
+                              sizeof(load_path))) {
+        return EXIT_FAILURE;
+      }
+      theme_reference = name;
+    }
+  }
+
+  int status = config_load_file(load_path, given_path);
+  if (status == EXIT_SUCCESS) config_write_theme(settings_file,
+                                                 theme_reference);
   return status;
 }
 
-int config_command_theme(const char* name) {
+bool config_file_import_option(const char* argument,
+                               enum config_file_import* mode) {
+  if (!argument || !mode) return false;
+  if (strcmp(argument, FILE_KEEP_OPT) == 0) *mode = CONFIG_FILE_IMPORT_KEEP;
+  else if (strcmp(argument, FILE_COPY_OPT) == 0) *mode = CONFIG_FILE_IMPORT_COPY;
+  else if (strcmp(argument, FILE_MOVE_OPT) == 0) *mode = CONFIG_FILE_IMPORT_MOVE;
+  else return false;
+  return true;
+}
+
+int config_command_theme(const char* name, int import_override) {
   char themes_directory[PATH_MAX];
   char settings_file[PATH_MAX];
   if (!config_theme_paths(themes_directory, sizeof(themes_directory),
@@ -388,7 +549,7 @@ int config_command_theme(const char* name) {
   }
 
   // An absolute path works like --file.
-  if (name[0] == '/') return config_command_file(name);
+  if (name[0] == '/') return config_command_file(name, import_override);
 
   char theme_path[PATH_MAX];
   if (!config_theme_reference_is_valid(name)) {
