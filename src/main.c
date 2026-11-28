@@ -114,9 +114,10 @@ static uint32_t settings_apply_mode(struct settings* settings) {
 
 // Applies options for all windows. "reset" (the last one counts) starts
 // from the defaults and forgets filters, per-window settings and the
-// dark:/light: options; dark:/light: options are stored for their mode;
-// all others change the base settings. result is the base settings plus the
-// options of the current mode.
+// dark:/light: options; dark:/light: options are stored for their mode (one
+// value per key); all others change the base settings and replace stored
+// mode values with the same key. result is the base settings plus the
+// options of the current mode. The returned mask covers only this message.
 static uint32_t settings_apply_global(int count,
                                       char** arguments,
                                       bool* was_reset,
@@ -145,24 +146,41 @@ static uint32_t settings_apply_global(int count,
     }
   }
 
-  // Store the valid mode options; they take effect below or on a switch.
+  // The update mask only describes what this message changes; the stored
+  // mode options are re-applied below without adding to it.
+  uint32_t mask = 0;
+  bool quiet = g_parse_quiet;
   for (int i = first_option; i < count; ++i) {
     enum appearance_mode mode;
     const char* option = NULL;
-    if (!mode_option_split(arguments[i], &mode, &option)) continue;
-    struct settings check = base;
-    bool quiet = g_parse_quiet;
-    g_parse_quiet = true;
-    bool valid = parse_settings(&check, 1, &arguments[i]) != 0;
-    g_parse_quiet = quiet;
-    if (valid) mode_options_add(&g_mode_options[mode], option);
+    if (mode_option_split(arguments[i], &mode, &option)) {
+      // Store a valid mode option (one value per key); it takes effect
+      // below when its mode is active, otherwise on the next switch.
+      struct settings check = base;
+      g_parse_quiet = true;
+      bool valid = parse_settings(&check, 1, &arguments[i]) != 0;
+      if (valid && mode == g_appearance_mode) {
+        char* mode_option = (char*)option;
+        struct settings apply_check = base;
+        mask |= parse_settings(&apply_check, 1, &mode_option);
+      }
+      g_parse_quiet = quiet;
+      if (valid) mode_options_add(&g_mode_options[mode], option);
+    } else if (mode_option_is_allowed(arguments[i])) {
+      // An option given without a mode wins over values stored for the
+      // modes, otherwise "borders active_color=..." would have no effect
+      // while the theme sets active_color for the current mode.
+      for (int other = 0; other < APPEARANCE_MODE_COUNT; ++other) {
+        mode_options_remove_key(&g_mode_options[other], arguments[i]);
+      }
+    }
   }
 
-  uint32_t mask = parse_settings(&base, count - first_option,
-                                 arguments + first_option);
+  mask |= parse_settings(&base, count - first_option,
+                         arguments + first_option);
   g_base_settings = base;
   *result = base;
-  mask |= settings_apply_mode(result);
+  settings_apply_mode(result);
   if (was_reset) *was_reset = reset;
   return mask;
 }
@@ -382,6 +400,9 @@ int main(int argc, char** argv) {
   // would never show warnings such as "Invalid argument". Write every line
   // as soon as it is complete.
   setvbuf(stdout, NULL, _IOLBF, 0);
+  // A closed output pipe (e.g. "borders | grep ...") must not end the
+  // service when it prints a warning.
+  signal(SIGPIPE, SIG_IGN);
 
   if (argc > 1 && ((strcmp(argv[1], VERSION_OPT_LONG) == 0)
                    || (strcmp(argv[1], VERSION_OPT_SHRT) == 0))) {

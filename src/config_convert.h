@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "config_file.h"
 
 #define CONVERT_MAX_TOKENS 1024
 #define CONVERT_MAX_ARRAYS 16
@@ -271,6 +272,9 @@ static inline bool convert_tokenize(const char* script,
       word[length++] = *cursor++;
     }
     word[length] = '\0';
+    // The buffer was sized for the rest of the script; keep only the word.
+    char* shrunk = realloc(word, length + 1);
+    if (shrunk) word = shrunk;
 
     if (!convert_add_token(result, CONVERT_WORD, word, word_line)) {
       return false;
@@ -420,7 +424,7 @@ static inline char* config_convert_script(const char* script,
     if (strcmp(result->tokens[command].text, "exec") == 0) command++;
 
     const char* name = command < last ? result->tokens[command].text : "";
-    if (command < last && strcmp(name, "borders") == 0) {
+    if (command < last && config_word_is_borders(name, strlen(name))) {
       calls_borders = true;
       for (int k = command + 1; k < last; ++k) {
         struct convert_token* argument = &result->tokens[k];

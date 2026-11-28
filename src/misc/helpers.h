@@ -7,7 +7,6 @@
 #include <errno.h>
 #include <stdint.h>
 #include <stdlib.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #define DELAY_ASYNC_EXEC_ON_MAIN_THREAD(delay, code) {\

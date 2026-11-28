@@ -85,9 +85,21 @@ int config_collect_options(const char* path,
                            char*** arguments) {
   *arguments = NULL;
   char* copy = strdup(text);
-  if (!copy) return 0;
-  struct config_line lines[CONFIG_FILE_MAX_LINES];
-  int count = config_text_split(copy, lines, CONFIG_FILE_MAX_LINES);
+  struct config_line* lines = calloc(CONFIG_FILE_MAX_LINES,
+                                     sizeof(struct config_line));
+  if (!copy || !lines) {
+    free(copy);
+    free(lines);
+    return 0;
+  }
+  bool truncated = false;
+  int count = config_text_split_checked(copy, lines, CONFIG_FILE_MAX_LINES,
+                                        &truncated);
+  if (truncated && !g_parse_quiet) {
+    const char* name = strrchr(path, '/');
+    printf("[?] Borders: %s: only the first %d options are used\n",
+           name ? name + 1 : path, CONFIG_FILE_MAX_LINES);
+  }
 
   char** collected = calloc((size_t)count + 1, sizeof(char*));
   int collected_count = 0;
@@ -96,6 +108,7 @@ int config_collect_options(const char* path,
     char* argument = config_line_argument(&lines[i], path, &check_settings);
     if (argument) collected[collected_count++] = argument;
   }
+  free(lines);
   free(copy);
   *arguments = collected;
   return collected_count;
@@ -110,8 +123,14 @@ void config_free_options(char** arguments, int count) {
 static int config_count_lines(const char* text) {
   char* copy = strdup(text);
   if (!copy) return 0;
-  struct config_line lines[CONFIG_FILE_MAX_LINES];
+  struct config_line* lines = calloc(CONFIG_FILE_MAX_LINES,
+                                     sizeof(struct config_line));
+  if (!lines) {
+    free(copy);
+    return 0;
+  }
   int count = config_text_split(copy, lines, CONFIG_FILE_MAX_LINES);
+  free(lines);
   free(copy);
   return count;
 }
@@ -203,6 +222,22 @@ static int config_apply_options(const char* location_path,
   return status;
 }
 
+// Creates path and any missing parent directories (like mkdir -p).
+// Returns false when a directory cannot be created.
+static bool config_make_directories(const char* path) {
+  char partial[PATH_MAX];
+  if (snprintf(partial, sizeof(partial), "%s", path) >= (int)sizeof(partial)) {
+    return false;
+  }
+  for (char* slash = partial + 1; *slash; ++slash) {
+    if (*slash != '/') continue;
+    *slash = '\0';
+    if (mkdir(partial, 0755) != 0 && errno != EEXIST) return false;
+    *slash = '/';
+  }
+  return mkdir(partial, 0755) == 0 || errno == EEXIST;
+}
+
 // <config>/borders: $XDG_CONFIG_HOME/borders when XDG_CONFIG_HOME is an
 // absolute path, otherwise $HOME/.config/borders.
 static bool config_directory(char* buffer, size_t size) {
@@ -239,7 +274,12 @@ static bool config_theme_paths(char* themes_directory,
 static void config_check_settings(const char* path, const char* text) {
   char* copy = strdup(text);
   if (!copy) return;
-  struct config_line lines[CONFIG_FILE_MAX_LINES];
+  struct config_line* lines = calloc(CONFIG_FILE_MAX_LINES,
+                                     sizeof(struct config_line));
+  if (!lines) {
+    free(copy);
+    return;
+  }
   int count = config_text_split(copy, lines, CONFIG_FILE_MAX_LINES);
   for (int i = 0; i < count; ++i) {
     char location[PATH_MAX + 16];
@@ -254,6 +294,7 @@ static void config_check_settings(const char* path, const char* text) {
              (int)(equals - lines[i].text), lines[i].text);
     }
   }
+  free(lines);
   free(copy);
 }
 
@@ -298,11 +339,17 @@ static enum config_file_import config_read_file_import(
 
 // Sets (or, with a NULL reference, removes) the theme in the settings file,
 // keeping all other lines. The file is written next to its final name and
-// renamed, so it is never half written.
-static void config_write_theme(const char* settings_file,
+// renamed, so it is never half written. Returns false (after a message)
+// when the file could not be written.
+static bool config_write_theme(const char* settings_file,
                                const char* reference) {
   char directory[PATH_MAX];
-  if (config_directory(directory, sizeof(directory))) mkdir(directory, 0755);
+  if (!config_directory(directory, sizeof(directory))
+      || !config_make_directories(directory)) {
+    fprintf(stderr, "[!] Borders: could not create the config directory for "
+            "%s\n", settings_file);
+    return false;
+  }
 
   char* old_text = config_file_read(settings_file, NULL);
   char* new_text = config_text_set_value(old_text, CONFIG_KEY_THEME,
@@ -315,11 +362,14 @@ static void config_write_theme(const char* settings_file,
   FILE* file = new_text ? fopen(temporary, "w") : NULL;
   bool written = file && fputs(new_text, file) >= 0;
   if (file && fclose(file) != 0) written = false;
-  if (!written || rename(temporary, settings_file) != 0) {
+  bool updated = written && rename(temporary, settings_file) == 0;
+  if (!updated) {
     unlink(temporary);
-    printf("[!] Borders: could not update %s\n", settings_file);
+    fprintf(stderr, "[!] Borders: could not update %s, the theme is not "
+            "remembered for the next start\n", settings_file);
   }
   free(new_text);
+  return updated;
 }
 
 bool config_remembered_file(char* path, size_t path_size) {
@@ -533,7 +583,11 @@ static bool config_convert_into_themes(const char* path,
             "start with '.'); nothing was changed\n", name);
     return false;
   }
-  mkdir(themes_directory, 0755);
+  if (!config_make_directories(themes_directory)) {
+    fprintf(stderr, "[!] Borders: could not create %s; nothing was "
+            "changed\n", themes_directory);
+    return false;
+  }
 
   if (file_exists(destination)) {
     if (!config_file_contains(destination, options)) {
@@ -620,7 +674,11 @@ static bool config_import_file(const char* path,
                name) >= (int)destination_size) {
     return false;
   }
-  mkdir(themes_directory, 0755);
+  if (!config_make_directories(themes_directory)) {
+    fprintf(stderr, "[!] Borders: could not create %s; nothing was "
+            "changed\n", themes_directory);
+    return false;
+  }
 
   bool move = mode == CONFIG_FILE_IMPORT_MOVE;
   if (file_exists(destination)) {
@@ -667,6 +725,12 @@ int config_command_file(const char* given_path, int import_override) {
   char path[PATH_MAX];
   if (!realpath(given_path, path)) {
     fprintf(stderr, "[!] Borders: cannot read '%s'\n", given_path);
+    return EXIT_FAILURE;
+  }
+  // The path is stored as one line in the config file.
+  if (strpbrk(path, "\r\n")) {
+    fprintf(stderr, "[!] Borders: file names with line breaks are not "
+            "supported; nothing was changed\n");
     return EXIT_FAILURE;
   }
   bool was_script = false;
@@ -721,8 +785,9 @@ int config_command_file(const char* given_path, int import_override) {
 
   int status = ready ? config_apply_options(theme_path, options, given_path)
                      : EXIT_FAILURE;
-  if (status == EXIT_SUCCESS) {
-    config_write_theme(settings_file, theme_reference);
+  if (status == EXIT_SUCCESS
+      && !config_write_theme(settings_file, theme_reference)) {
+    status = EXIT_FAILURE;
   }
   free(options);
   return status;
@@ -752,7 +817,9 @@ int config_command_theme(const char* name, int import_override) {
   // --clear: forget the theme; use the deprecated bordersrc if there is one,
   // otherwise the defaults.
   if (strcmp(name, CLEAR_THEME_OPT) == 0) {
-    config_write_theme(settings_file, NULL);
+    // Check and apply first; the theme setting is only removed afterwards,
+    // so a failure leaves everything as it was.
+    int status;
     char bordersrc[PATH_MAX];
     if (find_config_file(bordersrc, sizeof(bordersrc), "borders",
                          "bordersrc")) {
@@ -763,16 +830,20 @@ int config_command_theme(const char* name, int import_override) {
         printf("%s is a script in the old format; it was converted for this "
                "time only, the file is unchanged\n", bordersrc);
       }
-      int status = config_apply_options(bordersrc, options, bordersrc);
+      status = config_apply_options(bordersrc, options, bordersrc);
       free(options);
-      return status;
+    } else {
+      // No bordersrc: just return to the defaults.
+      mach_port_t port = config_service_port();
+      char* reset[] = { "reset" };
+      bool sent = port && config_send(port, 1, reset);
+      if (port) mach_port_deallocate(mach_task_self(), port);
+      status = sent ? EXIT_SUCCESS : EXIT_FAILURE;
     }
-    // No bordersrc: just return to the defaults.
-    mach_port_t port = config_service_port();
-    char* reset[] = { "reset" };
-    bool sent = port && config_send(port, 1, reset);
-    if (port) mach_port_deallocate(mach_task_self(), port);
-    return sent ? EXIT_SUCCESS : EXIT_FAILURE;
+    if (status == EXIT_SUCCESS && !config_write_theme(settings_file, NULL)) {
+      status = EXIT_FAILURE;
+    }
+    return status;
   }
 
   // An absolute path works like --file.
@@ -800,7 +871,9 @@ int config_command_theme(const char* name, int import_override) {
   }
 
   int status = config_apply_options(theme_path, options, name);
-  if (status == EXIT_SUCCESS) config_write_theme(settings_file, name);
+  if (status == EXIT_SUCCESS && !config_write_theme(settings_file, name)) {
+    status = EXIT_FAILURE;
+  }
   free(options);
   return status;
 }

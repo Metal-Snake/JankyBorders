@@ -31,7 +31,14 @@ verification boundary.
 
 *style=<style>*
 	Specifies the style of the border (either _round_, _square_, _uniform_, or
-	_none_)
+	_none_). With _square_, the gaps between the rounded window corners and
+	the border stay empty; add *corner_fill=on* to fill them, so the window
+	itself looks square.
+
+*order=<order>*
+	Draws the border _below_ (default) or _above_ the window; _b_ and _a_ are
+	accepted as short forms. Some positions draw above the window regardless:
+	_inside_ always, _auto_ for edges moved inside at the screen edge.
 
 *position=<position>*
 	Controls where the border is drawn relative to the window edge. _inside_
@@ -104,6 +111,9 @@ verification boundary.
 
 *background_color=<color>*
 	Sets the background fill color for all windows (only _0xAARRGGBB_ arguments supported).
+	It is only drawn while the border is below the window, so not with
+	_order=above_, _position=inside_, or at screen edges with
+	_position=auto_.
 
 *width=<float>*
 	Determines the width of the border. For example, width=5.0 creates a border
@@ -139,7 +149,9 @@ verification boundary.
 	macOS changes the mode automatically. Only appearance options can depend
 	on the mode: _style_, _width_, _active_color_, _inactive_color_,
 	_background_color_, _order_, _position_ and _corner_fill_. In files, use
-	the [dark] and [light] sections instead (see CONFIGURATION FILES).
+	the [dark] and [light] sections instead (see CONFIGURATION FILES). Each
+	mode keeps one value per option; the same option given later without a
+	mode replaces the values stored for both modes.
 
 *reset*
 	Resets all options to their defaults before the options that follow it
@@ -227,7 +239,8 @@ both. Example:
 	[light] ++
 	active_color=0xff1e66f5
 
-Unknown sections are reported and their lines ignored.
+Unknown sections are reported and their lines ignored. A file is read up to
+64 KB and 1024 options; options beyond that are reported and ignored.
 
 A *script in the old format* is a shell script that calls *borders* itself,
 as in upstream JankyBorders; a file counts as one when its first line starts

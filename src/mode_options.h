@@ -57,8 +57,43 @@ struct mode_options {
   int capacity;
 };
 
+// Length of the option's key: the text before '=' (e.g. "width" in
+// "width=3"), or the whole option when there is no '='.
+static inline size_t mode_option_key_length(const char* option) {
+  const char* equals = strchr(option, '=');
+  return equals ? (size_t)(equals - option) : strlen(option);
+}
+
+static inline bool mode_option_same_key(const char* first,
+                                        const char* second) {
+  size_t length = mode_option_key_length(first);
+  return length == mode_option_key_length(second)
+         && strncmp(first, second, length) == 0;
+}
+
+// Removes the entries with the same key as option. Returns true when one
+// was removed.
+static inline bool mode_options_remove_key(struct mode_options* list,
+                                           const char* option) {
+  bool removed = false;
+  int kept = 0;
+  for (int i = 0; i < list->count; ++i) {
+    if (mode_option_same_key(list->options[i], option)) {
+      free(list->options[i]);
+      removed = true;
+    } else {
+      list->options[kept++] = list->options[i];
+    }
+  }
+  list->count = kept;
+  return removed;
+}
+
+// Stores option, replacing an earlier entry with the same key, so the list
+// holds at most one value per key.
 static inline bool mode_options_add(struct mode_options* list,
                                     const char* option) {
+  mode_options_remove_key(list, option);
   if (list->count == list->capacity) {
     int capacity = list->capacity ? list->capacity * 2 : 16;
     char** grown = realloc(list->options, (size_t)capacity * sizeof(char*));

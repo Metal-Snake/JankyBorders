@@ -56,6 +56,7 @@ static void test_split(void) {
 
 static void test_theme_reference(void) {
   char path[64];
+  assert(!config_theme_reference_is_valid("/tmp/two\nlines"));
   assert(config_theme_reference_path("neon", "/themes", path, sizeof(path)));
   assert(strcmp(path, "/themes/neon") == 0);
   assert(config_theme_reference_path("/tmp/x.conf", "/themes", path,
@@ -130,6 +131,29 @@ static void test_settings_values(void) {
   assert(!config_setting_key_is_known("them", 4));
 }
 
+static void test_command_detection(void) {
+  assert(config_text_calls_borders("borders width=3\n"));
+  assert(config_text_calls_borders("  exec borders width=3 &\n"));
+  assert(config_text_calls_borders("/opt/homebrew/bin/borders width=3\n"));
+  assert(config_text_calls_borders("set -e; borders width=3\n"));
+  assert(config_text_calls_borders("true && borders width=3\n"));
+  // Values and paths in options are not commands.
+  assert(!config_text_calls_borders("blacklist=Finder,borders\n"));
+  assert(!config_text_calls_borders("whitelist=\"Terminal,borders\"\n"));
+  assert(!config_text_calls_borders("whitelist=/Applications/borders\n"));
+  assert(!config_text_calls_borders("width=5 # borders\n"));
+  assert(!config_text_calls_borders("my-borders width=3\n"));
+
+  bool truncated = false;
+  char lines_text[] = "a=1\nb=2\n# comment\n\n";
+  struct config_line lines[4];
+  assert(config_text_split_checked(lines_text, lines, 2, &truncated) == 2);
+  assert(!truncated);
+  char more_text[] = "a=1\nb=2\nc=3\n";
+  assert(config_text_split_checked(more_text, lines, 2, &truncated) == 2);
+  assert(truncated);
+}
+
 static void test_reading_and_scripts(void) {
   // A script must call borders to be usable; a shebang alone is not enough.
   assert(config_text_is_script("#!/bin/sh\necho hello\n"));
@@ -187,6 +211,7 @@ static void test_sections(void) {
 }
 
 int main(void) {
+  test_command_detection();
   test_sections();
   test_reading_and_scripts();
   test_settings_values();

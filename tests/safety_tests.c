@@ -343,9 +343,20 @@ static void test_filter_scope(void) {
   assert(mode_option_split("light:width=2", &mode, &option));
   assert(mode == APPEARANCE_MODE_LIGHT && strcmp(option, "width=2") == 0);
   assert(!mode_option_split("width=2", &mode, &option));
+  // One value per key: repeated options replace each other, so the list
+  // cannot grow without limit.
   struct mode_options list = { 0 };
   for (int i = 0; i < 40; ++i) assert(mode_options_add(&list, "width=1"));
-  assert(list.count == 40);
+  assert(list.count == 1);
+  assert(mode_options_add(&list, "active_color=0xff112233"));
+  assert(mode_options_add(&list, "width=7"));
+  assert(list.count == 2);
+  assert(strcmp(list.options[1], "width=7") == 0);
+  assert(mode_options_remove_key(&list, "width=3"));
+  assert(list.count == 1);
+  assert(!mode_options_remove_key(&list, "width=3"));
+  assert(mode_option_same_key("active_color=0x1", "active_color=0x2"));
+  assert(!mode_option_same_key("active_color=0x1", "inactive_color=0x1"));
   mode_options_clear(&list);
   assert(list.count == 0 && !list.options);
 

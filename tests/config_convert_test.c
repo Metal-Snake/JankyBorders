@@ -85,6 +85,12 @@ int main(void) {
   expect_options("set -e\nexec borders 'blacklist=Leader Key,CleanShot'\n",
                  "blacklist=Leader Key,CleanShot\n");
 
+  // borders called by its path
+  expect_options("#!/bin/bash\n/opt/homebrew/bin/borders width=5.0 &\n",
+                 "width=5.0\n");
+  expect_options("/usr/local/bin/borders active_color=0xffe1e3e4\n",
+                 "active_color=0xffe1e3e4\n");
+
   // Comments are kept in the header.
   char error[256];
   char* converted = config_convert_script("#!/bin/bash\n# Nord theme\n"

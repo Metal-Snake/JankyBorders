@@ -39,7 +39,16 @@ verification boundary.\&
 \fBstyle=<style>\fR
 .RS 4
 Specifies the style of the border (either \fIround\fR, \fIsquare\fR, \fIuniform\fR, or
-\fInone\fR)
+\fInone\fR).\& With \fIsquare\fR, the gaps between the rounded window corners and
+the border stay empty; add \fBcorner_fill=on\fR to fill them, so the window
+itself looks square.\&
+.PP
+.RE
+\fBorder=<order>\fR
+.RS 4
+Draws the border \fIbelow\fR (default) or \fIabove\fR the window; \fIb\fR and \fIa\fR are
+accepted as short forms.\& Some positions draw above the window regardless:
+\fIinside\fR always, \fIauto\fR for edges moved inside at the screen edge.\&
 .PP
 .RE
 \fBposition=<position>\fR
@@ -124,6 +133,9 @@ Sets the border color for all windows not in focus.\&
 \fBbackground_color=<color>\fR
 .RS 4
 Sets the background fill color for all windows (only \fI0xAARRGGBB\fR arguments supported).\&
+It is only drawn while the border is below the window, so not with
+\fIorder=above\fR, \fIposition=inside\fR, or at screen edges with
+\fIposition=auto\fR.\&
 .PP
 .RE
 \fBwidth=<float>\fR
@@ -173,7 +185,9 @@ borders follows the macOS appearance and switches immediately, also when
 macOS changes the mode automatically.\& Only appearance options can depend
 on the mode: \fIstyle\fR, \fIwidth\fR, \fIactive_color\fR, \fIinactive_color\fR,
 \fIbackground_color\fR, \fIorder\fR, \fIposition\fR and \fIcorner_fill\fR.\& In files, use
-the [dark] and [light] sections instead (see CONFIGURATION FILES).\&
+the [dark] and [light] sections instead (see CONFIGURATION FILES).\& Each
+mode keeps one value per option; the same option given later without a
+mode replaces the values stored for both modes.\&
 .PP
 .RE
 \fBreset\fR
@@ -286,7 +300,8 @@ active_color=0xff89b4fa
 active_color=0xff1e66f5
 .PP
 .RE
-Unknown sections are reported and their lines ignored.\&
+Unknown sections are reported and their lines ignored.\& A file is read up to
+64 KB and 1024 options; options beyond that are reported and ignored.\&
 .PP
 A \fBscript in the old format\fR is a shell script that calls \fBborders\fR itself,
 as in upstream JankyBorders; a file counts as one when its first line starts

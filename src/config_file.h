@@ -19,7 +19,7 @@
 #include <string.h>
 
 #define CONFIG_FILE_MAX_SIZE (64 * 1024)
-#define CONFIG_FILE_MAX_LINES 256
+#define CONFIG_FILE_MAX_LINES 1024
 
 // Sections of a theme file: lines after "[dark]" or "[light]" only apply in
 // that mode; lines before the first section apply in both.
@@ -37,22 +37,28 @@ struct config_line {
   enum config_section section;
 };
 
-static inline bool config_is_word_character(char character) {
-  return (character >= 'a' && character <= 'z')
-         || (character >= 'A' && character <= 'Z')
-         || (character >= '0' && character <= '9')
-         || character == '_' || character == '-' || character == '.'
-         || character == '/' || character == '=';
-}
-
 // True when the line (ignoring leading blanks) is a comment.
 static inline bool config_line_is_comment(const char* line) {
   while (*line == ' ' || *line == '\t') line++;
   return *line == '#';
 }
 
-// True when the text contains "borders" as a command word outside of
-// comments, i.e. a script that calls borders.
+// True when word (length bytes) names the borders command: "borders" or a
+// path ending in "/borders", e.g. /opt/homebrew/bin/borders.
+static inline bool config_word_is_borders(const char* word, size_t length) {
+  // "key=value" is an option or an assignment, never a command.
+  if (memchr(word, '=', length)) return false;
+  const size_t name_length = strlen("borders");
+  if (length < name_length
+      || strncmp(word + length - name_length, "borders", name_length) != 0) {
+    return false;
+  }
+  return length == name_length || word[length - name_length - 1] == '/';
+}
+
+// True when the text calls borders as a command: as the first word of a
+// line or after ';', '&' or '|' (an "exec" in front is skipped). Words in
+// options such as "blacklist=Finder,borders" do not count.
 static inline bool config_text_calls_borders(const char* text) {
   if (!text) return false;
   const char* line = text;
@@ -61,18 +67,21 @@ static inline bool config_text_calls_borders(const char* text) {
     if (!line_end) line_end = line + strlen(line);
 
     if (!config_line_is_comment(line)) {
-      // Look for "borders" as a separate word, i.e. a command, not part of
-      // an option such as "blacklist=borders" or a path.
-      const char* found = line;
-      while ((found = strstr(found, "borders")) && found < line_end) {
-        char before = found == line ? ' ' : found[-1];
-        char after = found[7];
-        bool starts_word = !config_is_word_character(before);
-        bool ends_word = after == '\0' || after == '\n' || after == ' '
-                         || after == '\t' || after == ';' || after == '"'
-                         || after == ')' || after == '&' || after == '|';
-        if (starts_word && ends_word) return true;
-        found += 7;
+      const char* command = line;
+      while (command < line_end) {
+        // Skip blanks to the command word, and an "exec" before it.
+        while (command < line_end && (*command == ' ' || *command == '\t')) {
+          command++;
+        }
+        const char* word = command;
+        while (command < line_end && !strchr(" \t;&|", *command)) command++;
+        size_t length = (size_t)(command - word);
+        if (length == 4 && strncmp(word, "exec", 4) == 0) continue;
+        if (config_word_is_borders(word, length)) return true;
+
+        // Continue after the next command separator on this line.
+        while (command < line_end && !strchr(";&|", *command)) command++;
+        while (command < line_end && strchr(";&|", *command)) command++;
       }
     }
     line = *line_end ? line_end + 1 : line_end;
@@ -92,9 +101,24 @@ static inline bool config_text_is_script(const char* text) {
 // trailing blanks are removed, comments and empty lines are skipped, and a
 // double-quoted value ("key=\"value\"") loses its quotes. Returns the number
 // of lines stored in lines (at most max_lines).
+static inline int config_text_split_checked(char* text,
+                                            struct config_line* lines,
+                                            int max_lines,
+                                            bool* truncated);
+
 static inline int config_text_split(char* text,
                                     struct config_line* lines,
                                     int max_lines) {
+  return config_text_split_checked(text, lines, max_lines, NULL);
+}
+
+// Like config_text_split; *truncated (optional) tells whether option lines
+// were left over because max_lines was reached.
+static inline int config_text_split_checked(char* text,
+                                            struct config_line* lines,
+                                            int max_lines,
+                                            bool* truncated) {
+  if (truncated) *truncated = false;
   if (!text || !lines || max_lines <= 0) return 0;
 
   int count = 0;
@@ -152,6 +176,19 @@ static inline int config_text_split(char* text,
     lines[count].line_number = line_number;
     lines[count].section = section;
     count++;
+  }
+  // Anything left that is not empty or a comment was cut off.
+  if (truncated && cursor) {
+    for (char* rest = cursor; *rest; ++rest) {
+      if (*rest == '#') {
+        while (*rest && *rest != '\n') rest++;
+        if (!*rest) break;
+      } else if (*rest != ' ' && *rest != '\t' && *rest != '\r'
+                 && *rest != '\n') {
+        *truncated = true;
+        break;
+      }
+    }
   }
   return count;
 }
@@ -289,6 +326,8 @@ static inline char* config_text_set_value(const char* text,
 // an absolute path.
 static inline bool config_theme_reference_is_valid(const char* reference) {
   if (!reference || !*reference) return false;
+  // Stored as one line in the settings file.
+  if (strpbrk(reference, "\r\n")) return false;
   if (reference[0] == '/') return true;
   return reference[0] != '.' && !strchr(reference, '/');
 }
