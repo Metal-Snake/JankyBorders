@@ -1,4 +1,4 @@
-FILES = src/main.c src/parse.c src/mach.c src/hashtable.c src/events.c src/windows.c src/border.c src/animation.c src/screen_capture.c src/adaptive_color.c src/edge_sampler.m src/space_bridge.m src/workspace_events.m
+FILES = src/main.c src/parse.c src/mach.c src/hashtable.c src/events.c src/windows.c src/border.c src/animation.c src/config_commands.c src/screen_capture.c src/adaptive_color.c src/edge_sampler.m src/space_bridge.m src/workspace_events.m
 HEADERS = $(wildcard src/*.h src/misc/*.h)
 LIBS = -framework AppKit -framework CoreVideo -framework ScreenCaptureKit -F/System/Library/PrivateFrameworks/ -framework SkyLight
 SAFETY_TEST_FILES = tests/safety_tests.c src/parse.c src/mach.c src/hashtable.c
@@ -28,6 +28,8 @@ test: | bin
 	./bin/safety_tests
 	clang -std=c99 -Wall -Wextra -Werror -O0 -g -Isrc tests/adaptive_disabled_test.c src/parse.c src/mach.c src/hashtable.c -o bin/adaptive_disabled_test $(LIBS)
 	./bin/adaptive_disabled_test
+	clang -std=c99 -Wall -Wextra -Werror -O0 -g tests/config_file_test.c -o bin/config_file_test
+	./bin/config_file_test
 	clang -std=c99 -Wall -Wextra -O0 -g -ffunction-sections tests/color_style_test.c src/hashtable.c -Wl,-dead_strip $(LIBS) -o bin/color_style_test
 	./bin/color_style_test
 	clang -std=c99 -Wall -Wextra -O0 -g tests/config_path_test.c -o bin/config_path_test
@@ -60,6 +62,8 @@ test-sanitize: | bin
 	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ./bin/color_style_test_sanitize
 	clang -std=c99 -Wall -Wextra -O1 -g $(SANITIZER_FLAGS) tests/config_path_test.c -o bin/config_path_test_sanitize
 	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ./bin/config_path_test_sanitize
+	clang -std=c99 -Wall -Wextra -O1 -g $(SANITIZER_FLAGS) tests/config_file_test.c -o bin/config_file_test_sanitize
+	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ./bin/config_file_test_sanitize
 	clang -std=c99 -Wall -Wextra -O1 -g $(SANITIZER_FLAGS) tests/config_exec_test.c -o bin/config_exec_test_sanitize $(LIBS)
 	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ./bin/config_exec_test_sanitize
 	clang -std=c99 -Wall -Wextra -Werror -O1 -g $(SANITIZER_FLAGS) tests/test_active_only.c -o bin/test_active_only_sanitize

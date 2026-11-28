@@ -4,7 +4,24 @@
 #include "hashtable.h"
 #include <errno.h>
 #include <math.h>
+#include <stdarg.h>
+#include <stdio.h>
 #include <stdlib.h>
+
+const char* g_parse_warning_context = NULL;
+
+// Prints "[?] Borders: <context>: <message>" ("[!]" for level '!'). The
+// context names the origin of the option, e.g. "neon:3" for line 3 of a
+// configuration file, and is left out when it is not set.
+static void parse_warn(char level, const char* format, ...) {
+  printf("[%c] Borders: ", level);
+  if (g_parse_warning_context) printf("%s: ", g_parse_warning_context);
+  va_list arguments;
+  va_start(arguments, format);
+  vprintf(format, arguments);
+  va_end(arguments);
+  printf("\n");
+}
 
 static bool str_starts_with(char* string, char* prefix) {
   if (!string || !prefix) return false;
@@ -269,7 +286,7 @@ static bool parse_color(struct color_style* style,
     return true;
   }
 
-  printf("[?] Borders: Invalid color argument color%s\n", token);
+  parse_warn('?', "Invalid color argument color%s", token);
 
   return false;
 }
@@ -335,7 +352,7 @@ static uint32_t parse_settings_internal(struct settings* settings,
                       arguments[i] + strlen(background_color),
                       false                                  )) {
         if (bg.stype == COLOR_STYLE_GRADIENT) {
-          printf("[?] Borders: background_color does not support gradients\n");
+          parse_warn('?', "background_color does not support gradients");
         } else {
           settings->background = bg;
           update_mask |= BORDER_UPDATE_MASK_ALL;
@@ -386,7 +403,7 @@ static uint32_t parse_settings_internal(struct settings* settings,
                        ? BORDER_UPDATE_MASK_RECREATE_ALL
                        : BORDER_UPDATE_MASK_ALL;
       } else {
-        printf("[?] Borders: Invalid argument '%s'\n", arguments[i]);
+        parse_warn('?', "Invalid argument '%s'", arguments[i]);
       }
     }
     else if (str_starts_with(arguments[i], "position=")
@@ -441,14 +458,21 @@ static uint32_t parse_settings_internal(struct settings* settings,
     else if (strcmp(arguments[i], "adaptive_color=active") == 0
              || strcmp(arguments[i], "adaptive_color=focus") == 0) {
       // See ADAPTIVE_COLOR_ENABLED in adaptive_color.h for the reason.
-      printf("[!] Borders: '%s' is disabled (see man borders)\n",
-             arguments[i]);
+      parse_warn('!', "'%s' is disabled (see man borders)", arguments[i]);
     }
 #endif
     else if (strcmp(arguments[i], "adaptive_color=off") == 0) {
       if (global_controls) {
         settings->adaptive_color = ADAPTIVE_COLOR_MODE_OFF;
         update_mask |= BORDER_UPDATE_MASK_ADAPTIVE;
+      }
+    }
+    else if (strcmp(arguments[i], "reset") == 0) {
+      // Resetting to the defaults happens in the message handler, which owns
+      // the default settings and the per-window overrides.
+      if (global_controls) {
+        update_mask |= BORDER_UPDATE_MASK_RECREATE_ALL
+                       | BORDER_UPDATE_MASK_ADAPTIVE;
       }
     }
     else if (str_starts_with(arguments[i], "apply-to=")) {
@@ -459,11 +483,11 @@ static uint32_t parse_settings_internal(struct settings* settings,
         settings->apply_to = apply_to;
         update_mask |= BORDER_UPDATE_MASK_SETTING;
       } else if (global_controls) {
-        printf("[?] Borders: Invalid argument '%s'\n", arguments[i]);
+        parse_warn('?', "Invalid argument '%s'", arguments[i]);
       }
     }
     else {
-      printf("[?] Borders: Invalid argument '%s'\n", arguments[i]);
+      parse_warn('?', "Invalid argument '%s'", arguments[i]);
     }
   }
   return update_mask;
@@ -498,6 +522,7 @@ bool parse_settings_contains_global_control(int count, char** arguments) {
 
   for (int i = 0; i < count; ++i) {
     bool enabled = false;
+    if (arguments[i] && strcmp(arguments[i], "reset") == 0) return true;
     if (active_only_parse_argument(arguments[i], &enabled)) return true;
     if (arguments[i]
         && str_starts_with(arguments[i], "adaptive_color=")) return true;

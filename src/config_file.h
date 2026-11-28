@@ -1,0 +1,143 @@
+#pragma once
+// Configuration files (bordersrc, themes, borders --file).
+//
+// Two formats are supported:
+//
+// - Option list: one option per line, exactly as on the command line, e.g.
+//   "width=6.0". Empty lines and lines starting with '#' are ignored. A value
+//   may be wrapped in double quotes (blacklist="Leader Key,CleanShot"), the
+//   quotes are removed. borders reads these files itself.
+//
+// - Script: a shell script that calls borders itself, as in upstream
+//   FelixKratz/JankyBorders. A file counts as a script when its first line
+//   starts with "#!" or when it contains "borders" as a command word. Scripts
+//   are executed.
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define CONFIG_FILE_MAX_SIZE (64 * 1024)
+#define CONFIG_FILE_MAX_LINES 256
+
+struct config_line {
+  char* text;       // points into the buffer passed to config_text_split
+  int line_number;  // 1-based line number in the file
+};
+
+static inline bool config_is_word_character(char character) {
+  return (character >= 'a' && character <= 'z')
+         || (character >= 'A' && character <= 'Z')
+         || (character >= '0' && character <= '9')
+         || character == '_' || character == '-' || character == '.'
+         || character == '/' || character == '=';
+}
+
+// True when the line (ignoring leading blanks) is a comment.
+static inline bool config_line_is_comment(const char* line) {
+  while (*line == ' ' || *line == '\t') line++;
+  return *line == '#';
+}
+
+// Decides whether a configuration text is a script (true) or an option list.
+static inline bool config_text_is_script(const char* text) {
+  if (!text) return false;
+  if (text[0] == '#' && text[1] == '!') return true;
+
+  const char* line = text;
+  while (*line) {
+    const char* line_end = strchr(line, '\n');
+    if (!line_end) line_end = line + strlen(line);
+
+    if (!config_line_is_comment(line)) {
+      // Look for "borders" as a separate word, i.e. a command, not part of
+      // an option such as "blacklist=borders" or a path.
+      const char* found = line;
+      while ((found = strstr(found, "borders")) && found < line_end) {
+        char before = found == line ? ' ' : found[-1];
+        char after = found[7];
+        bool starts_word = !config_is_word_character(before);
+        bool ends_word = after == '\0' || after == '\n' || after == ' '
+                         || after == '\t' || after == ';' || after == '"'
+                         || after == ')' || after == '&' || after == '|';
+        if (starts_word && ends_word) return true;
+        found += 7;
+      }
+    }
+    line = *line_end ? line_end + 1 : line_end;
+  }
+  return false;
+}
+
+// Splits an option list in place into its option lines. Leading and
+// trailing blanks are removed, comments and empty lines are skipped, and a
+// double-quoted value ("key=\"value\"") loses its quotes. Returns the number
+// of lines stored in lines (at most max_lines).
+static inline int config_text_split(char* text,
+                                    struct config_line* lines,
+                                    int max_lines) {
+  if (!text || !lines || max_lines <= 0) return 0;
+
+  int count = 0;
+  int line_number = 0;
+  char* cursor = text;
+  while (cursor && count < max_lines) {
+    line_number++;
+    char* line = cursor;
+    char* newline = strchr(cursor, '\n');
+    if (newline) {
+      *newline = '\0';
+      cursor = newline + 1;
+    } else {
+      cursor = NULL;
+    }
+
+    // Trim blanks and a Windows line ending.
+    while (*line == ' ' || *line == '\t') line++;
+    size_t length = strlen(line);
+    while (length > 0 && (line[length - 1] == ' ' || line[length - 1] == '\t'
+                          || line[length - 1] == '\r')) {
+      line[--length] = '\0';
+    }
+    if (length == 0 || line[0] == '#') continue;
+
+    // key="value" -> key=value
+    char* equals = strchr(line, '=');
+    if (equals && equals[1] == '"' && length >= 2 && line[length - 1] == '"'
+        && line + length - 1 > equals + 1) {
+      memmove(equals + 1, equals + 2, (size_t)(line + length - 1 - (equals + 2)));
+      line[length - 2] = '\0';
+    }
+
+    lines[count].text = line;
+    lines[count].line_number = line_number;
+    count++;
+  }
+  return count;
+}
+
+// Reads a whole configuration file into a new zero-terminated buffer that
+// the caller frees. Returns NULL (and sets *too_large) when the file cannot
+// be read or is larger than CONFIG_FILE_MAX_SIZE.
+static inline char* config_file_read(const char* path, bool* too_large) {
+  if (too_large) *too_large = false;
+  FILE* file = fopen(path, "r");
+  if (!file) return NULL;
+
+  char* buffer = malloc(CONFIG_FILE_MAX_SIZE + 1);
+  if (!buffer) {
+    fclose(file);
+    return NULL;
+  }
+  size_t length = fread(buffer, 1, CONFIG_FILE_MAX_SIZE + 1, file);
+  bool read_error = ferror(file);
+  fclose(file);
+  if (read_error || length > CONFIG_FILE_MAX_SIZE) {
+    if (too_large && !read_error) *too_large = true;
+    free(buffer);
+    return NULL;
+  }
+  buffer[length] = '\0';
+  return buffer;
+}

@@ -15,6 +15,10 @@ JankyBorders \- A window border system for macOS
 .PP
 \fBborders [options]\fR
 .PP
+\fBborders \-\-file\fR \fI<path>\fR
+.PP
+\fBborders \-\-theme\fR [\fI<name>\fR]
+.PP
 \fBborders \-\-screen\-capture\-status\fR
 .PP
 \fBborders \-\-request\-screen\-capture\fR
@@ -162,6 +166,32 @@ Once this list is populated, only applications listed here are considered
 for receiving a border.\& If the whitelist is empty (default) it is inactive.\&
 .PP
 .RE
+\fBreset\fR
+.RS 4
+Resets all options to their defaults before the options that follow it
+are applied, including \fIblacklist\fR, \fIwhitelist\fR, \fIactive_only\fR and the
+per\-window settings made with \fBapply\-to\fR.\& For example, borders reset
+width=3.\&0 leaves a border with the default colors and a width of 3.\&0.\&
+.PP
+.RE
+\fB\-\-file\fR \fI<path>\fR
+.RS 4
+Loads a configuration file (see CONFIGURATION FILES) into the running
+instance: all options are reset to their defaults and the file is applied.\&
+Invalid lines are reported with the file name and line number and are
+skipped.\& If no instance is running, one is started in the background.\&
+.PP
+.RE
+\fB\-\-theme\fR [\fI<name>\fR]
+.RS 4
+Without a name, lists the themes in $XDG_CONFIG_HOME/borders/themes (or
+$HOME/.\&config/borders/themes) and marks the current one.\& With a name,
+loads that file like \fB\-\-file\fR and makes bordersrc a symbolic link to it,
+so the theme is used at the next start as well.\& A bordersrc that is a
+regular file is never replaced; the theme is then only used until the
+next start.\&
+.PP
+.RE
 \fB\-\-screen\-capture\-status\fR
 .RS 4
 Prints whether screen\-recording permission is granted.\& This utility exits
@@ -183,10 +213,42 @@ permission is not needed.\&
 If an instance of \fBborders\fR is already running, subsequent invocations will
 update the existing process with the new arguments.\&
 .PP
-If no instance of \fBborders\fR is running and no arguments are supplied, we try
-to execute the first configuration file found at
-$XDG_CONFIG_HOME/borders/bordersrc (when XDG_CONFIG_HOME is absolute),
-$HOME/.\&config/borders/bordersrc, or the legacy $HOME/.\&bordersrc path.\&
+If no instance of \fBborders\fR is running and no arguments are supplied, the
+first configuration file found at $XDG_CONFIG_HOME/borders/bordersrc (when
+XDG_CONFIG_HOME is absolute), $HOME/.\&config/borders/bordersrc, or the legacy
+$HOME/.\&bordersrc path is used (see CONFIGURATION FILES).\&
+.PP
+Invalid options are reported and ignored; the valid options of the same call
+or file are still applied.\&
+.PP
+.SH CONFIGURATION FILES
+.PP
+bordersrc, themes and files given to \fB\-\-file\fR use one of two formats.\&
+.PP
+An \fBoption list\fR has one option per line, written exactly as on the command
+line.\& Empty lines and lines starting with # are ignored, and a value may be
+wrapped in double quotes.\& borders reads it itself and applies it as a whole.\&
+\fBapply\-to\fR is not supported in files.\& Example:
+.PP
+.RS 4
+# neon 
+.br
+style=round 
+.br
+width=12.\&0 
+.br
+hidpi=on 
+.br
+active_color=glow(0xff00ffd5) 
+.br
+blacklist="Leader Key,CleanShot"
+.PP
+.RE
+A \fBscript\fR is a shell script that calls \fBborders\fR itself, as in upstream
+JankyBorders.\& A file counts as a script when its first line starts with #!\&
+or when it contains \fBborders\fR as a command.\& Scripts are executed.\& When a
+script is loaded with \fB\-\-file\fR or \fB\-\-theme\fR, the reset is sent before the
+script runs, so the default border can show for a moment.\&
 .PP
 .SH NOMENCLATURE
 .PP

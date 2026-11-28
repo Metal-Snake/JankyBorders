@@ -10,6 +10,8 @@
 #include "misc/ax.h"
 #include "misc/yabai.h"
 #include "screen_capture.h"
+#include "config_commands.h"
+#include "config_file.h"
 #include <stdio.h>
 #include <dlfcn.h>
 
@@ -62,6 +64,9 @@ struct settings g_settings = { .enabled = true,
                                .active_only = false,
                                .adaptive_color = ADAPTIVE_COLOR_MODE_OFF     };
 
+// The settings borders starts with (before any options), used by "reset".
+static struct settings g_default_settings;
+
 bool g_blacklist_enabled = false;
 struct table g_blacklist;
 bool g_whitelist_enabled = false;
@@ -102,8 +107,50 @@ static void message_handler(void* data, uint32_t len) {
 
   uint32_t update_mask = 0;
   enum adaptive_color_mode previous_adaptive_mode = g_settings.adaptive_color;
-  struct settings settings = g_settings;
-  update_mask = parse_settings(&settings, argument_count, arguments);
+
+  // "reset" starts from the default settings instead of the current ones;
+  // only the options after the last "reset" are applied on top of them.
+  int first_option = 0;
+  for (int i = 0; i < argument_count; ++i) {
+    if (strcmp(arguments[i], "reset") == 0) first_option = i + 1;
+  }
+  bool reset = first_option > 0;
+
+  struct settings settings = reset ? g_default_settings : g_settings;
+  bool filters_were_enabled = g_blacklist_enabled || g_whitelist_enabled;
+  if (reset) {
+    char* clear_filters[] = { "blacklist=", "whitelist=" };
+    parse_settings(&settings, 2, clear_filters);
+    // Per-window settings (apply-to) belong to the previous appearance.
+    for (int i = 0; i < g_windows.capacity; ++i) {
+      for (struct bucket* bucket = g_windows.buckets[i];
+           bucket;
+           bucket = bucket->next) {
+        struct border* border = bucket->value;
+        if (border) border->setting_override.enabled = false;
+      }
+    }
+  }
+  update_mask = parse_settings(&settings,
+                               argument_count - first_option,
+                               arguments + first_option);
+
+  if (reset) {
+    // Recreating the helper windows makes every border flicker, so only do
+    // it when a setting that needs new windows actually changes.
+    bool recreate = settings.hidpi != g_settings.hidpi
+                    || settings.active_only != g_settings.active_only
+                    || (settings.border_style == BORDER_STYLE_NONE)
+                       != (g_settings.border_style == BORDER_STYLE_NONE)
+                    || filters_were_enabled
+                    || parse_settings_contains_global_filter(
+                           argument_count - first_option,
+                           arguments + first_option);
+    update_mask &= ~BORDER_UPDATE_MASK_RECREATE_ALL;
+    update_mask |= recreate ? BORDER_UPDATE_MASK_RECREATE_ALL
+                            : BORDER_UPDATE_MASK_ALL;
+    update_mask |= BORDER_UPDATE_MASK_ADAPTIVE;
+  }
 
   if (settings.apply_to > 0) {
     struct border* border = table_find(&g_windows, &settings.apply_to);
@@ -273,9 +320,36 @@ int main(int argc, char** argv) {
     error("[!] Borders: Failed to allocate application filters\n");
   }
   g_settings.ax_focus = ax_check_trust(true);
+  g_default_settings = g_settings;
 
-  uint32_t update_mask = parse_settings(&g_settings, argc - 1, argv + 1);
+  // borders --file <path> and borders --theme [<name>] load a configuration
+  // file into the running service (starting it if necessary) and exit.
+  if (argc >= 2 && strcmp(argv[1], FILE_OPT) == 0) {
+    if (argc != 3) {
+      fprintf(stderr, "Usage: borders --file <path>\n");
+      return EXIT_FAILURE;
+    }
+    return config_command_file(argv[2]);
+  }
+  if (argc >= 2 && strcmp(argv[1], THEME_OPT) == 0) {
+    if (argc > 3) {
+      fprintf(stderr, "Usage: borders --theme [<name>]\n");
+      return EXIT_FAILURE;
+    }
+    return config_command_theme(argc == 3 ? argv[2] : NULL);
+  }
+
+  // Started by --file/--theme: default settings, no bordersrc.
+  bool background_server = argc == 2
+                           && strcmp(argv[1], BACKGROUND_SERVER_OPT) == 0;
+  int option_count = background_server ? 0 : argc - 1;
+
+  uint32_t update_mask = parse_settings(&g_settings, option_count, argv + 1);
   mach_port_t server_port = mach_get_bs_port(BS_NAME);
+  if (server_port && background_server) {
+    mach_port_deallocate(mach_task_self(), server_port);
+    return EXIT_SUCCESS;
+  }
   if (server_port) {
     bool sent = update_mask && send_args_to_server(server_port, argc, argv);
     mach_port_deallocate(mach_task_self(), server_port);
@@ -283,6 +357,30 @@ int main(int argc, char** argv) {
     error("A borders instance is already running and no valid arguments"
           " where provided. To modify properties of the running instance"
           " provide them as arguments.\n");
+  }
+
+  // Without options, the appearance comes from bordersrc. An option list is
+  // read right here, before the first borders are drawn; a script is run
+  // once the command server accepts its calls.
+  char config_path[PATH_MAX];
+  bool run_config = false;
+  if (!update_mask
+      && !background_server
+      && find_config_file(config_path, sizeof(config_path),
+                          "borders", "bordersrc")) {
+    char* config_text = config_file_read(config_path, NULL);
+    if (config_text && !config_text_is_script(config_text)) {
+      // Name the real file in warnings, e.g. the theme bordersrc links to.
+      char resolved_path[PATH_MAX];
+      config_apply_option_file(realpath(config_path, resolved_path)
+                                   ? resolved_path
+                                   : config_path,
+                               config_text,
+                               &g_settings);
+    } else {
+      run_config = true;
+    }
+    free(config_text);
   }
 
   load_symbols();
@@ -326,7 +424,7 @@ int main(int argc, char** argv) {
   if (!mach_server_begin(&g_mach_server, message_handler)) {
     error("[!] Borders: Failed to start command server\n");
   }
-  if (!update_mask) execute_config_file("borders", "bordersrc");
+  if (run_config) run_config_script(config_path, false);
 
   #ifdef _YABAI_INTEGRATION
   yabai_register_mach_port(&g_windows);

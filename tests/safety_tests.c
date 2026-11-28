@@ -310,6 +310,17 @@ static void test_filter_scope(void) {
          & BORDER_UPDATE_MASK_ALL);
   assert(corner_settings.corner_fill);
 
+  // reset is accepted globally (the message handler performs it) and is a
+  // process-wide control, so it cannot target one window.
+  struct settings reset_settings = { 0 };
+  char* reset_arguments[] = { "reset", "width=3" };
+  assert(parse_settings(&reset_settings, 2, reset_arguments)
+         & BORDER_UPDATE_MASK_RECREATE_ALL);
+  assert(reset_settings.border_width == 3.f);
+  char* reset_override[] = { "reset", "apply-to=42" };
+  assert(parse_settings_contains_global_control(2, reset_override));
+  assert(!parse_settings_scope_is_valid(2, reset_override));
+
   char* active_only_override[] = { "active_only=on", "apply-to=42" };
   assert(parse_settings_contains_global_control(2, active_only_override));
   assert(!parse_settings_scope_is_valid(2, active_only_override));

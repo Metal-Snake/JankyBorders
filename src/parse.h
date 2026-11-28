@@ -11,6 +11,10 @@
 #define BORDER_UPDATE_MASK_ADAPTIVE (1 << 4)
 
 
+// Optional location shown in warnings, e.g. "neon:3" while a configuration
+// file is parsed. NULL for options from the command line.
+extern const char* g_parse_warning_context;
+
 uint32_t parse_settings(struct settings* settings, int count, char** arguments);
 uint32_t parse_settings_override(struct settings* settings,
                                  int count,

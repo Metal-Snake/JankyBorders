@@ -70,8 +70,7 @@ The appearance can be adapted at any point in time.
 
 #### Using a configuration file (Optional)
 If the primary `borders` process is started without any arguments (or launched
-as a service by brew), it searches for and executes the first existing file in
-this order:
+as a service by brew), it uses the first existing file in this order:
 
 1. `$XDG_CONFIG_HOME/borders/bordersrc` when `XDG_CONFIG_HOME` is absolute
 2. `$HOME/.config/borders/bordersrc`
@@ -80,24 +79,35 @@ this order:
 A relative `XDG_CONFIG_HOME` is ignored, as required by the XDG Base Directory
 specification.
 
-An example configuration file could be placed at
-`$HOME/.config/borders/bordersrc`. If `XDG_CONFIG_HOME` is set, it must be an
-absolute path; place the file at `$XDG_CONFIG_HOME/borders/bordersrc`.
-```bash
-#!/bin/bash
-
-options=(
-	style=round
-	width=6.0
-	hidpi=off
-	active_only=off
-	adaptive_color=off
-	active_color=0xffe2e2e3
-	inactive_color=0xff414550
-)
-
-borders "${options[@]}"
+A configuration file is a list of options, one per line, exactly as on the
+command line. Empty lines and lines starting with `#` are ignored, and a value
+may be wrapped in double quotes:
 ```
+# $HOME/.config/borders/bordersrc
+style=round
+width=6.0
+hidpi=off
+active_color=0xffe2e2e3
+inactive_color=0xff414550
+blacklist="Leader Key,CleanShot"
+```
+
+Invalid lines are reported with file name and line number and skipped.
+Shell scripts that call `borders` themselves, as used by upstream
+JankyBorders, still work: a file whose first line starts with `#!` or that
+calls `borders` is executed instead.
+
+#### Themes
+Put configuration files into `$HOME/.config/borders/themes` (or
+`$XDG_CONFIG_HOME/borders/themes`) and switch between them at any time:
+```bash
+borders --theme          # list the themes, * marks the current one
+borders --theme neon     # reset to the defaults and apply the theme "neon"
+```
+`--theme` also makes `bordersrc` a symbolic link to the theme, so it is used at
+the next start. A `bordersrc` that is a regular file is never replaced. Any
+file can be applied the same way with `borders --file <path>`. If no instance
+is running, both start one in the background.
 
 #### Adapting the focused border to window-edge colors
 
@@ -155,7 +165,8 @@ borders --request-screen-capture
 #### Updating the border properties during runtime
 If a `borders` process is already running, invoking a new `borders` instance
 with any combination of the available options will update the properties of
-the already running instance.
+the already running instance. Start with `reset` to begin from the defaults
+instead of the current settings, e.g. `borders reset width=3.0`.
 
 ## Documentation
 Local documentation is available as `man borders` and as a rendered version in

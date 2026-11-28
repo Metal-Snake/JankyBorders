@@ -8,6 +8,10 @@ JankyBorders - A window border system for macOS
 
 *borders [options]*
 
+*borders --file* _<path>_
+
+*borders --theme* [_<name>_]
+
 *borders --screen-capture-status*
 
 *borders --request-screen-capture*
@@ -129,6 +133,26 @@ verification boundary.
 	Once this list is populated, only applications listed here are considered
 	for receiving a border. If the whitelist is empty (default) it is inactive.
 
+*reset*
+	Resets all options to their defaults before the options that follow it
+	are applied, including _blacklist_, _whitelist_, _active_only_ and the
+	per-window settings made with *apply-to*. For example, borders reset
+	width=3.0 leaves a border with the default colors and a width of 3.0.
+
+*--file* _<path>_
+	Loads a configuration file (see CONFIGURATION FILES) into the running
+	instance: all options are reset to their defaults and the file is applied.
+	Invalid lines are reported with the file name and line number and are
+	skipped. If no instance is running, one is started in the background.
+
+*--theme* [_<name>_]
+	Without a name, lists the themes in $XDG_CONFIG_HOME/borders/themes (or
+	$HOME/.config/borders/themes) and marks the current one. With a name,
+	loads that file like *--file* and makes bordersrc a symbolic link to it,
+	so the theme is used at the next start as well. A bordersrc that is a
+	regular file is never replaced; the theme is then only used until the
+	next start.
+
 *--screen-capture-status*
 	Prints whether screen-recording permission is granted. This utility exits
 	without starting a border instance or requesting Accessibility permission.
@@ -146,10 +170,35 @@ verification boundary.
 If an instance of *borders* is already running, subsequent invocations will
 update the existing process with the new arguments.
 
-If no instance of *borders* is running and no arguments are supplied, we try
-to execute the first configuration file found at
-$XDG_CONFIG_HOME/borders/bordersrc (when XDG_CONFIG_HOME is absolute),
-$HOME/.config/borders/bordersrc, or the legacy $HOME/.bordersrc path.
+If no instance of *borders* is running and no arguments are supplied, the
+first configuration file found at $XDG_CONFIG_HOME/borders/bordersrc (when
+XDG_CONFIG_HOME is absolute), $HOME/.config/borders/bordersrc, or the legacy
+$HOME/.bordersrc path is used (see CONFIGURATION FILES).
+
+Invalid options are reported and ignored; the valid options of the same call
+or file are still applied.
+
+# CONFIGURATION FILES
+
+bordersrc, themes and files given to *--file* use one of two formats.
+
+An *option list* has one option per line, written exactly as on the command
+line. Empty lines and lines starting with # are ignored, and a value may be
+wrapped in double quotes. borders reads it itself and applies it as a whole.
+*apply-to* is not supported in files. Example:
+
+	# neon ++
+	style=round ++
+	width=12.0 ++
+	hidpi=on ++
+	active_color=glow(0xff00ffd5) ++
+	blacklist="Leader Key,CleanShot"
+
+A *script* is a shell script that calls *borders* itself, as in upstream
+JankyBorders. A file counts as a script when its first line starts with #!
+or when it contains *borders* as a command. Scripts are executed. When a
+script is loaded with *--file* or *--theme*, the reset is sent before the
+script runs, so the default border can show for a moment.
 
 # NOMENCLATURE
 
