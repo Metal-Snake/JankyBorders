@@ -17,8 +17,17 @@
   Space is shown.
 - [ ] **Colour by macOS Focus mode**: e.g. another border while Do Not Disturb is on;
   first check how reliably the mode can be read.
-- [ ] **`borders --preview <theme>`**: apply a theme for a few seconds and return to the
-  current one, without changing the remembered theme.
+- [ ] **Interactive theme picker**: in a terminal, `borders --theme` without a name shows
+  the themes as a list to move through with the arrow keys. The selected theme is
+  applied at once as a preview but not remembered; Enter applies and remembers it,
+  Esc/q/Ctrl+C restores the remembered theme (also on Ctrl+C, and the terminal must be
+  left in a normal state). Apply only after the selection rests for ~100 ms, so holding
+  an arrow key does not apply every theme. `--no-preview` (or `theme_preview=off` in the
+  config file) applies only on Enter. Outside a terminal (pipe, script) it stays the
+  plain list. Probably with ncurses, which is part of macOS.
+- [ ] **Theme subfolders**: `themes/hacker/gibson` is the theme `hacker/gibson` (also in
+  `theme=` of the config file); the list is grouped by folder; `..`, hidden folders and
+  `.bak` files stay excluded. Sort the example themes into folders.
 
 ## Release and packaging
 
