@@ -1,0 +1,14 @@
+# Amber CRT: the orange phosphor of 80s and 90s terminals, square like the
+# tube.
+style=square
+corner_fill=on
+width=8.0
+hidpi=on
+
+[dark]
+active_color=glow(0xffffb000)
+inactive_color=0x60663f00
+
+[light]
+active_color=glow(0xffcc7a00)
+inactive_color=0x60995c00

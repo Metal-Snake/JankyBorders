@@ -117,6 +117,15 @@ e.g. with variables or `if`, cannot be converted; borders names the line and
 changes nothing.
 
 #### Themes
+The `themes` folder of this repository has ready-made themes, among them
+`neon`, `matrix`, `matrix-rain`, `red-pill`, `hack-the-planet`, `acid-burn`,
+`crash-override`, `gibson` and `amber-crt` (all with dark and light mode
+variants). Copy the ones you like:
+```bash
+mkdir -p ~/.config/borders/themes
+cp themes/* ~/.config/borders/themes/
+```
+
 Put configuration files into `$HOME/.config/borders/themes` (or
 `$XDG_CONFIG_HOME/borders/themes`) and switch between them at any time:
 ```bash

@@ -1,0 +1,13 @@
+# Acid burn: acid yellow-green with a hot pink edge underneath, sharp and
+# loud. The hot pink shows on inactive windows.
+style=round
+width=8.0
+hidpi=on
+
+[dark]
+active_color=glow(0xffccff00)
+inactive_color=0x99ff1493
+
+[light]
+active_color=glow(0xff8fb300)
+inactive_color=0x99d1007a

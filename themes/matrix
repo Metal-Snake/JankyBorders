@@ -1,0 +1,13 @@
+# Matrix: green phosphor glow of a 90s terminal; inactive windows in a faint
+# dark green, like code that has already scrolled by.
+style=round
+width=10.0
+hidpi=on
+
+[dark]
+active_color=glow(0xff00ff41)
+inactive_color=0x80003b00
+
+[light]
+active_color=glow(0xff008f11)
+inactive_color=0x60008f11

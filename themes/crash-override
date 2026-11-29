@@ -1,0 +1,11 @@
+# Crash override: electric blue to violet, the colours of a CRT at night.
+style=round
+width=10.0
+hidpi=on
+inactive_color=0x403a0ca3
+
+[dark]
+active_color=glow(gradient(top_right=0xff00b4ff,bottom_left=0xff7b2cff))
+
+[light]
+active_color=glow(gradient(top_right=0xff0070c0,bottom_left=0xff5a12c8))

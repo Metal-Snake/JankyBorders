@@ -1,0 +1,13 @@
+# Red pill: you stay in Wonderland. A deep red glow; the inactive windows
+# keep the blue of the other pill.
+style=round
+width=10.0
+hidpi=on
+
+[dark]
+active_color=glow(0xffff1a1a)
+inactive_color=0x801a3dff
+
+[light]
+active_color=glow(0xffc00000)
+inactive_color=0x800020c0
