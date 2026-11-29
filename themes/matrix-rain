@@ -1,13 +1,12 @@
-# Matrix rain: each edge a step darker from top to bottom, like the falling
-# code - bright at the top, fading out at the bottom.
+# Matrix rain: a glow that fades from bright green at the top to dark green
+# at the bottom, like the falling code.
 style=round
 width=10.0
 hidpi=on
 inactive_color=0x40003b00
 
 [dark]
-# top, right, bottom, left
-active_color=glow(0xffccffcc,0xff00ff41,0xff003b00,0xff00ff41)
+active_color=glow(gradient(top=0xffccffcc,bottom=0xff003b00))
 
 [light]
-active_color=glow(0xff00ff41,0xff008f11,0xff003b00,0xff008f11)
+active_color=glow(gradient(top=0xff00ff41,bottom=0xff003b00))

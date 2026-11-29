@@ -69,8 +69,19 @@ void border_adaptive_fallback_colors(
     return;
   }
 
+  // How far along the gradient each edge lies, in quarters.
   unsigned int amounts[ADAPTIVE_COLOR_SIDE_COUNT];
-  if (style->gradient.direction == TL_TO_BR) {
+  if (style->gradient.direction == T_TO_B) {
+    amounts[ADAPTIVE_COLOR_SIDE_TOP] = 0;
+    amounts[ADAPTIVE_COLOR_SIDE_RIGHT] = 2;
+    amounts[ADAPTIVE_COLOR_SIDE_BOTTOM] = 4;
+    amounts[ADAPTIVE_COLOR_SIDE_LEFT] = 2;
+  } else if (style->gradient.direction == L_TO_R) {
+    amounts[ADAPTIVE_COLOR_SIDE_TOP] = 2;
+    amounts[ADAPTIVE_COLOR_SIDE_RIGHT] = 4;
+    amounts[ADAPTIVE_COLOR_SIDE_BOTTOM] = 2;
+    amounts[ADAPTIVE_COLOR_SIDE_LEFT] = 0;
+  } else if (style->gradient.direction == TL_TO_BR) {
     amounts[ADAPTIVE_COLOR_SIDE_TOP] = 1;
     amounts[ADAPTIVE_COLOR_SIDE_RIGHT] = 3;
     amounts[ADAPTIVE_COLOR_SIDE_BOTTOM] = 3;

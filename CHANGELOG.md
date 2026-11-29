@@ -12,6 +12,14 @@ listed in the upstream project.
 
 ## [Unreleased]
 
+### Added
+
+- Vertical and horizontal gradients: `gradient(top=...,bottom=...)` and
+  `gradient(left=...,right=...)`, also inside `glow(...)`.
+- Example themes in the `themes` folder, inspired by Hackers and The Matrix: `matrix`,
+  `matrix-rain`, `red-pill`, `hack-the-planet`, `acid-burn`, `crash-override`, `gibson`,
+  `amber-crt`, plus `neon`.
+
 ## [2.0.0] - 2026-11-28
 
 ### Added

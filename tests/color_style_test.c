@@ -82,6 +82,28 @@ int main(void) {
   assert(settings.active_window.glow);
   assert(settings.active_window.gradient.direction == TR_TO_BL);
 
+  // Vertical and horizontal gradients, also with glow
+  char vertical[] = "active_color=gradient(top=0xffccffcc,bottom=0xff003b00)";
+  char* vertical_arguments[] = { vertical };
+  assert(parse_settings(&settings, 1, vertical_arguments)
+         & BORDER_UPDATE_MASK_ACTIVE);
+  assert(settings.active_window.stype == COLOR_STYLE_GRADIENT);
+  assert(settings.active_window.gradient.direction == T_TO_B);
+  assert(settings.active_window.gradient.color1 == 0xffccffcc);
+  assert(settings.active_window.gradient.color2 == 0xff003b00);
+  char horizontal[] =
+      "inactive_color=glow(gradient(left=0xff00ffff,right=0xffff00ff))";
+  char* horizontal_arguments[] = { horizontal };
+  assert(parse_settings(&settings, 1, horizontal_arguments)
+         & BORDER_UPDATE_MASK_INACTIVE);
+  assert(settings.inactive_window.gradient.direction == L_TO_R);
+  assert(settings.inactive_window.glow);
+  // The ends must match the direction
+  char mixed[] = "active_color=gradient(top=0xff000000,right=0xffffffff)";
+  char* mixed_arguments[] = { mixed };
+  assert(!(parse_settings(&settings, 1, mixed_arguments)
+           & BORDER_UPDATE_MASK_ACTIVE));
+
   char plain_gradient[] =
       "active_color=gradient(top_left=0xff010203,bottom_right=0xff040506)";
   char* plain_gradient_arguments[] = { plain_gradient };

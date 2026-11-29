@@ -13,7 +13,9 @@ enum border_side {
 };
 
 struct gradient {
-  enum { TL_TO_BR, TR_TO_BL } direction;
+  // top left to bottom right, top right to bottom left, top to bottom,
+  // left to right
+  enum { TL_TO_BR, TR_TO_BL, T_TO_B, L_TO_R } direction;
   uint32_t color1;
   uint32_t color2;
 };
@@ -303,6 +305,13 @@ static inline CGGradientRef drawing_create_gradient(const struct gradient* gradi
   } else if (gradient->direction == TL_TO_BR) {
     direction[0] = CGPointMake(0, 1);
     direction[1] = CGPointMake(1, 0);
+  } else if (gradient->direction == T_TO_B) {
+    // The context's y axis points up, so the top edge is y = 1.
+    direction[0] = CGPointMake(0.5, 1);
+    direction[1] = CGPointMake(0.5, 0);
+  } else if (gradient->direction == L_TO_R) {
+    direction[0] = CGPointMake(0, 0.5);
+    direction[1] = CGPointMake(1, 0.5);
   }
   direction[0] = CGPointApplyAffineTransform(direction[0], trans);
   direction[1] = CGPointApplyAffineTransform(direction[1], trans);
