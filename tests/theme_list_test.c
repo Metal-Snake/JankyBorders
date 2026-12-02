@@ -9,7 +9,8 @@
 // Own themes first under one heading, built-in ones under another; the
 // folders start again in the built-in section.
 static void test_sections(void) {
-  char* names[] = { "mine", "hacker/custom", "neon", "hacker/gibson" };
+  char* names[] = { "mine", "hacker/custom", "builtin/neon",
+                    "builtin/hacker/gibson" };
   struct theme_row rows[THEME_ROWS_CAPACITY(4)];
   int count = theme_rows_build_sections(names, 4, 2, "Yours", "Built-in",
                                         rows);
@@ -21,8 +22,14 @@ static void test_sections(void) {
   assert(rows[2].kind == THEME_ROW_FOLDER);
   assert(rows[4].kind == THEME_ROW_SECTION);
   assert(strcmp(rows[4].label, "Built-in") == 0);
+  // Shown without "builtin/".
+  assert(strcmp(rows[5].label, "neon") == 0);
+  assert(rows[5].depth == 0);
   assert(rows[6].kind == THEME_ROW_FOLDER);
+  assert(rows[6].label_length == strlen("hacker"));
+  assert(strncmp(rows[6].label, "hacker", rows[6].label_length) == 0);
   assert(rows[7].name_index == 3);
+  assert(strcmp(rows[7].label, "gibson") == 0);
   // Navigation skips headings.
   assert(theme_rows_step(rows, count, 3, +1) == 5);
   assert(theme_rows_find(rows, count, names, NULL) == 1);

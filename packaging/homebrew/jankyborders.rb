@@ -53,7 +53,9 @@ class Jankyborders < Formula
       Pick a theme from a list with
         borders theme
       Your own themes live in ~/.config/borders/themes; the built-in ones in
-      #{opt_pkgshare}/themes. Copy one into your folder to change it.
+      #{opt_pkgshare}/themes are selected as builtin/<name>, e.g.
+        borders theme builtin/hacker/gibson
+      Copy one into your folder to change it.
       An existing bordersrc is still read, but deprecated: move it into the
       themes folder. Old configuration scripts are converted, not run.
     EOS

@@ -47,16 +47,22 @@ static inline int theme_depth(const char* text, size_t length) {
   return depth;
 }
 
+// Built-in themes are named "builtin/<name>", so they never clash with the
+// user's own themes; the list shows them without the prefix.
+#define THEME_BUILTIN_PREFIX "builtin/"
+
 // Builds the rows for names: the user's own themes names[0..own_count) and
-// the built-in ones after them, each part sorted with theme_name_compare.
-// When there are built-in themes, own_title and builtin_title head the two
-// parts (own_title only if there are own themes). Returns the number of
-// rows written into rows (at most THEME_ROWS_CAPACITY(count)).
+// the built-in ones after them ("builtin/..."), each part sorted with
+// theme_name_compare (the built-in ones by the name after the prefix). When
+// there are built-in themes, own_title and builtin_title head the two parts
+// (own_title only if there are own themes). Returns the number of rows
+// written into rows (at most THEME_ROWS_CAPACITY(count)).
 static inline int theme_rows_build_sections(char** names, int count,
                                             int own_count,
                                             const char* own_title,
                                             const char* builtin_title,
                                             struct theme_row* rows) {
+  size_t prefix_length = strlen(THEME_BUILTIN_PREFIX);
   int row_count = 0;
   const char* previous_folder = "";
   size_t previous_length = 0;
@@ -78,28 +84,33 @@ static inline int theme_rows_build_sections(char** names, int count,
       previous_folder = "";
       previous_length = 0;
     }
-    size_t folder_length = theme_folder_length(names[i]);
+    // The name as shown: without "builtin/" in the built-in part.
+    const char* shown = names[i];
+    if (i >= own_count
+        && strncmp(shown, THEME_BUILTIN_PREFIX, prefix_length) == 0) {
+      shown += prefix_length;
+    }
+    size_t folder_length = theme_folder_length(shown);
     if (folder_length
         && (folder_length != previous_length
-            || strncmp(names[i], previous_folder, folder_length) != 0)) {
+            || strncmp(shown, previous_folder, folder_length) != 0)) {
       rows[row_count++] = (struct theme_row) {
         .kind = THEME_ROW_FOLDER,
-        .label = names[i],
+        .label = shown,
         .label_length = folder_length,
-        .depth = theme_depth(names[i], folder_length),
+        .depth = theme_depth(shown, folder_length),
         .name_index = -1,
       };
     }
-    previous_folder = names[i];
+    previous_folder = shown;
     previous_length = folder_length;
 
-    const char* own_name = folder_length ? names[i] + folder_length + 1
-                                         : names[i];
+    const char* own_name = folder_length ? shown + folder_length + 1 : shown;
     rows[row_count++] = (struct theme_row) {
       .kind = THEME_ROW_THEME,
       .label = own_name,
       .label_length = strlen(own_name),
-      .depth = folder_length ? theme_depth(names[i], folder_length) + 1 : 0,
+      .depth = folder_length ? theme_depth(shown, folder_length) + 1 : 0,
       .name_index = i,
     };
   }

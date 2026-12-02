@@ -235,8 +235,8 @@ verification boundary.
 
 	With a name, loads that theme like *--file* and sets it as theme in
 	<config>/config. Themes in subfolders of the themes folder are named with
-	their folder, e.g. _hacker/gibson_. A name is looked up in your themes
-	folder first, then among the built-in themes. An absolute path works like
+	their folder, e.g. _hacker/gibson_. Built-in themes are named
+	_builtin/<name>_, e.g. _builtin/hacker/gibson_. An absolute path works like
 	*--file*.
 	_--clear_ removes the theme setting and loads the deprecated bordersrc
 	again, or the defaults when there is none.
@@ -344,10 +344,10 @@ _<config>/themes/_
 _<prefix>/share/jankyborders/themes/_
 	The built-in themes installed with borders (Homebrew:
 	_$(brew --prefix jankyborders)/share/jankyborders/themes_; a build from
-	source uses the _themes_ folder of the checkout). They can be selected by
-	name like your own; a theme of the same name in your themes folder takes
-	precedence. To change one, copy it into your themes folder. They are
-	never changed by borders.
+	source uses the _themes_ folder of the checkout). They are selected as
+	_builtin/<name>_, so they never clash with your own themes; a folder named
+	_builtin_ in your themes folder is therefore skipped. To change one, copy
+	it into your themes folder. They are never changed by borders.
 
 _<config>/config_
 	Settings of borders itself, one _key=value_ per line, # for comments.

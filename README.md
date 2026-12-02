@@ -139,13 +139,19 @@ subfolders: `neon`, `square`, `colors/` (`rainbow`), `hacker/` (`acid-burn`,
 light mode variants. They are built in: `borders theme` lists them below your
 own themes, together with the folder they are installed in
 (`$(brew --prefix jankyborders)/share/jankyborders/themes` with Homebrew, the
-`themes` folder of the checkout for a build from source). Select them by
-name like your own. To change one, copy it into your themes folder; a theme
-there hides the built-in one of the same name:
+`themes` folder of the checkout for a build from source). Their names start
+with `builtin/`, so they never clash with your own:
+```bash
+borders theme builtin/neon            # the built-in theme
+borders theme builtin/hacker/gibson
+borders theme neon                    # your own theme "neon", if you have one
+```
+To change a built-in theme, copy it into your themes folder:
 ```bash
 mkdir -p ~/.config/borders/themes
 cp "$(brew --prefix jankyborders)/share/jankyborders/themes/neon" ~/.config/borders/themes/my-neon
 ```
+The folder name `builtin` in your themes folder is reserved and skipped.
 `builtin_themes=off` in the config file hides the built-in themes.
 
 In a terminal, `borders theme` shows the themes as a list: move with the

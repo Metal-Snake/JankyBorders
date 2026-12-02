@@ -487,9 +487,10 @@ static bool config_usable_builtin_directory(const char* settings_file,
          && config_builtin_themes_directory(directory, size);
 }
 
-// The file of a theme reference: an absolute path as it is; a name from the
-// user's themes folder, else from the built-in themes. *builtin tells which
-// (may be NULL). Returns false when there is no such file.
+// The file of a theme reference: an absolute path as it is, "builtin/<name>"
+// from the built-in themes, any other name from the user's themes folder.
+// *builtin tells which (may be NULL). Returns false when there is no such
+// file.
 static bool config_theme_file(const char* reference,
                               const char* themes_directory,
                               const char* settings_file,
@@ -497,19 +498,18 @@ static bool config_theme_file(const char* reference,
                               size_t path_size,
                               bool* builtin) {
   if (builtin) *builtin = false;
-  if (config_theme_reference_path(reference, themes_directory, path,
-                                  path_size)
-      && file_exists(path)) {
-    return true;
+  size_t prefix_length = strlen(THEME_BUILTIN_PREFIX);
+  if (strncmp(reference, THEME_BUILTIN_PREFIX, prefix_length) != 0) {
+    return config_theme_reference_path(reference, themes_directory, path,
+                                       path_size)
+           && file_exists(path);
   }
-  if (!config_theme_reference_is_valid(reference) || reference[0] == '/') {
-    return false;
-  }
+
   char builtin_directory[PATH_MAX];
   if (config_usable_builtin_directory(settings_file, builtin_directory,
                                       sizeof(builtin_directory))
-      && config_theme_reference_path(reference, builtin_directory, path,
-                                     path_size)
+      && config_theme_reference_path(reference + prefix_length,
+                                     builtin_directory, path, path_size)
       && file_exists(path)) {
     if (builtin) *builtin = true;
     return true;
@@ -679,9 +679,9 @@ static void config_collect_theme_names(const char* directory,
 }
 
 // The theme names for display: the user's own themes (*own_count of them)
-// sorted, then the built-in ones from builtin_directory (may be NULL)
-// sorted, without those an own theme of the same name hides. Free them
-// with config_free_options.
+// sorted, then the built-in ones from builtin_directory (may be NULL) as
+// "builtin/<name>", sorted by name. A folder "builtin" among the user's
+// themes is reserved and skipped. Free them with config_free_options.
 static int config_theme_names(const char* themes_directory,
                               const char* builtin_directory,
                               char*** names,
@@ -691,28 +691,40 @@ static int config_theme_names(const char* themes_directory,
   if (!*names) return 0;
   int count = 0;
   config_collect_theme_names(themes_directory, "", 0, *names, &count);
+  size_t prefix_length = strlen(THEME_BUILTIN_PREFIX);
+  int kept = 0;
+  bool reserved_seen = false;
+  for (int i = 0; i < count; ++i) {
+    if (strncmp((*names)[i], THEME_BUILTIN_PREFIX, prefix_length) == 0) {
+      reserved_seen = true;
+      free((*names)[i]);
+    } else {
+      (*names)[kept++] = (*names)[i];
+    }
+  }
+  for (int i = kept; i < count; ++i) (*names)[i] = NULL;
+  count = kept;
+  if (reserved_seen) {
+    printf("[?] Borders: %s/builtin is skipped, the name builtin/ is "
+           "reserved for the built-in themes\n", themes_directory);
+  }
   qsort(*names, (size_t)count, sizeof(char*), theme_name_compare);
   *own_count = count;
   if (!builtin_directory) return count;
 
+  // Sorted by the name without the prefix, then prefixed.
   char** builtin = *names + count;
   int builtin_count = 0;
   config_collect_theme_names(builtin_directory, "", 0, builtin,
                              &builtin_count);
   qsort(builtin, (size_t)builtin_count, sizeof(char*), theme_name_compare);
   for (int i = 0; i < builtin_count; ++i) {
-    bool hidden = false;
-    for (int own = 0; own < *own_count && !hidden; ++own) {
-      hidden = strcmp((*names)[own], builtin[i]) == 0;
-    }
-    if (hidden) {
-      free(builtin[i]);
-    } else {
-      (*names)[count++] = builtin[i];
-    }
-  }
-  for (int i = count; i < *own_count + builtin_count; ++i) {
-    (*names)[i] = NULL;
+    char prefixed[PATH_MAX];
+    snprintf(prefixed, sizeof(prefixed), "%s%s", THEME_BUILTIN_PREFIX,
+             builtin[i]);
+    free(builtin[i]);
+    builtin[i] = strdup(prefixed);
+    if (builtin[i]) (*names)[count++] = builtin[i];
   }
   return count;
 }
@@ -723,8 +735,10 @@ static void config_theme_titles(const char* themes_directory,
                                 char* own_title, size_t own_size,
                                 char* builtin_title, size_t builtin_size) {
   snprintf(own_title, own_size, "Your themes in %s", themes_directory);
+  // The hint comes first: a narrow terminal cuts off the end of a long path.
   snprintf(builtin_title, builtin_size,
-           "Built-in themes in %s (copy one into your themes to change it)",
+           "Built-in themes (select as builtin/<name>, copy one into your "
+           "themes to change it) in %s",
            builtin_directory ? builtin_directory : "");
 }
 

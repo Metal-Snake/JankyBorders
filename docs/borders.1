@@ -283,8 +283,8 @@ plain list.\&
 .PP
 With a name, loads that theme like \fB\-\-file\fR and sets it as theme in
 <config>/config.\& Themes in subfolders of the themes folder are named with
-their folder, e.\&g.\& \fIhacker/gibson\fR.\& A name is looked up in your themes
-folder first, then among the built\-in themes.\& An absolute path works like
+their folder, e.\&g.\& \fIhacker/gibson\fR.\& Built\-in themes are named
+\fIbuiltin/<name>\fR, e.\&g.\& \fIbuiltin/hacker/gibson\fR.\& An absolute path works like
 \fB\-\-file\fR.\&
 \fI\-\-clear\fR removes the theme setting and loads the deprecated bordersrc
 again, or the defaults when there is none.\&
@@ -422,10 +422,10 @@ Hidden files and folders and backups (ending in .\&bak) are skipped.\&
 .RS 4
 The built\-in themes installed with borders (Homebrew:
 \fI$(brew \-\-prefix jankyborders)/share/jankyborders/themes\fR; a build from
-source uses the \fIthemes\fR folder of the checkout).\& They can be selected by
-name like your own; a theme of the same name in your themes folder takes
-precedence.\& To change one, copy it into your themes folder.\& They are
-never changed by borders.\&
+source uses the \fIthemes\fR folder of the checkout).\& They are selected as
+\fIbuiltin/<name>\fR, so they never clash with your own themes; a folder named
+\fIbuiltin\fR in your themes folder is therefore skipped.\& To change one, copy
+it into your themes folder.\& They are never changed by borders.\&
 .PP
 .RE
 \fI<config>/config\fR
