@@ -12,6 +12,8 @@ listed in the upstream project.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-02
+
 ### Added
 
 - A running border service replaces itself with the updated program as soon as a newer
@@ -149,6 +151,7 @@ listed in the upstream project.
 - Malformed commands from other processes are rejected instead of corrupting the
   settings.
 
-[unreleased]: https://github.com/Metal-Snake/JankyBorders/compare/v2.1.0...HEAD
+[unreleased]: https://github.com/Metal-Snake/JankyBorders/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/Metal-Snake/JankyBorders/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Metal-Snake/JankyBorders/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Metal-Snake/JankyBorders/compare/v1.9.0...v2.0.0
