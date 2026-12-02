@@ -1,5 +1,7 @@
 #pragma once
 #include <CoreGraphics/CoreGraphics.h>
+#include <math.h>
+#include <stdbool.h>
 
 #define BORDER_SIDE_OVERLAP 0.25f
 #define BORDER_SIDE_OUTSET 1000.0f
@@ -12,13 +14,34 @@ enum border_side {
   BORDER_SIDE_COUNT
 };
 
+// A gradient has up to GRADIENT_MAX_COLORS colours: color1 at the start,
+// the middle colours in order, color2 at the end, evenly spaced.
+#define GRADIENT_MAX_COLORS 8
+#define GRADIENT_MAX_MIDDLE (GRADIENT_MAX_COLORS - 2)
+
 struct gradient {
   // top left to bottom right, top right to bottom left, top to bottom,
-  // left to right
-  enum { TL_TO_BR, TR_TO_BL, T_TO_B, L_TO_R } direction;
+  // left to right, or a free angle (as in CSS: 0 = bottom to top,
+  // 90 = left to right, 180 = top to bottom)
+  enum { TL_TO_BR, TR_TO_BL, T_TO_B, L_TO_R, ANGLE } direction;
   uint32_t color1;
   uint32_t color2;
+  uint32_t middle[GRADIENT_MAX_MIDDLE];
+  int middle_count;
+  float angle;  // degrees, only for ANGLE
 };
+
+// Number of colours of a gradient and the colour at index (0 = start).
+static inline int gradient_color_count(const struct gradient* gradient) {
+  return 2 + gradient->middle_count;
+}
+
+static inline uint32_t gradient_color(const struct gradient* gradient,
+                                      int index) {
+  if (index == 0) return gradient->color1;
+  if (index == gradient_color_count(gradient) - 1) return gradient->color2;
+  return gradient->middle[index - 1];
+}
 
 static inline void colors_from_hex(uint32_t hex, float* a, float* r, float* g, float* b) {
   *a = ((hex >> 24) & 0xff) / 255.f;
@@ -49,6 +72,26 @@ static inline void colors_mix(uint32_t color1,
     *g = 0.0f;
     *b = 0.0f;
   }
+}
+
+// The alpha-weighted mean of all colours of a gradient (its glow colour);
+// for two colours the same as colors_mix.
+static inline void gradient_mix(const struct gradient* gradient,
+                                float* a, float* r, float* g, float* b) {
+  int count = gradient_color_count(gradient);
+  float alpha_sum = 0.0f, red = 0.0f, green = 0.0f, blue = 0.0f;
+  for (int i = 0; i < count; ++i) {
+    float ca, cr, cg, cb;
+    colors_from_hex(gradient_color(gradient, i), &ca, &cr, &cg, &cb);
+    alpha_sum += ca;
+    red += cr * ca;
+    green += cg * ca;
+    blue += cb * ca;
+  }
+  *a = alpha_sum / (float)count;
+  *r = alpha_sum > 0.0f ? red / alpha_sum : 0.0f;
+  *g = alpha_sum > 0.0f ? green / alpha_sum : 0.0f;
+  *b = alpha_sum > 0.0f ? blue / alpha_sum : 0.0f;
 }
 
 static inline void drawing_set_fill(CGContextRef context, uint32_t color) {
@@ -276,29 +319,44 @@ static inline void drawing_draw_filled_path(CGContextRef context, CGPathRef path
 }
 
 static inline CGGradientRef drawing_create_gradient(const struct gradient* gradient, CGAffineTransform trans, CGPoint direction[2]) {
-  float a1, a2, r1, r2, g1, g2, b1, b2;
-  colors_from_hex(gradient->color1, &a1, &r1, &g1, &b1);
-  colors_from_hex(gradient->color2, &a2, &r2, &g2, &b2);
-  CGColorRef c[] = { CGColorCreateSRGB(r1, g1, b1, a1),
-                     CGColorCreateSRGB(r2, g2, b2, a2) };
-  if (!c[0] || !c[1]) {
-    if (c[0]) CGColorRelease(c[0]);
-    if (c[1]) CGColorRelease(c[1]);
-    return NULL;
+  // All colours, evenly spaced (CoreGraphics does that without locations).
+  int count = gradient_color_count(gradient);
+  CGColorRef colors[GRADIENT_MAX_COLORS] = { NULL };
+  bool created = true;
+  for (int i = 0; i < count; ++i) {
+    float a, r, g, b;
+    colors_from_hex(gradient_color(gradient, i), &a, &r, &g, &b);
+    colors[i] = CGColorCreateSRGB(r, g, b, a);
+    if (!colors[i]) created = false;
   }
-  CFArrayRef cfc = CFArrayCreate(NULL,
-                                 (const void **)c,
-                                 2,
-                                 &kCFTypeArrayCallBacks);
-  if (!cfc) {
-    CGColorRelease(c[0]);
-    CGColorRelease(c[1]);
-    return NULL;
+  CFArrayRef color_array = created
+      ? CFArrayCreate(NULL, (const void**)colors, count, &kCFTypeArrayCallBacks)
+      : NULL;
+  for (int i = 0; i < count; ++i) {
+    if (colors[i]) CGColorRelease(colors[i]);
   }
-  CGGradientRef result = CGGradientCreateWithColors(NULL, cfc, NULL);
-  CFRelease(cfc);
-  CGColorRelease(c[0]);
-  CGColorRelease(c[1]);
+  if (!color_array) return NULL;
+  CGGradientRef result = CGGradientCreateWithColors(NULL, color_array, NULL);
+  CFRelease(color_array);
+
+  if (gradient->direction == ANGLE) {
+    // As in CSS: the line runs through the centre at the given angle
+    // (clockwise from "towards the top") and is just long enough for the
+    // corners to get the first and last colour. Computed in pixels, so the
+    // angle is the same on wide and tall windows; y points up here.
+    double width = trans.a;
+    double height = trans.d;
+    double radians = gradient->angle * M_PI / 180.0;
+    double dx = sin(radians);
+    double dy = cos(radians);
+    double half_length = (fabs(width * dx) + fabs(height * dy)) / 2.0;
+    direction[0] = CGPointMake(width / 2.0 - dx * half_length,
+                               height / 2.0 - dy * half_length);
+    direction[1] = CGPointMake(width / 2.0 + dx * half_length,
+                               height / 2.0 + dy * half_length);
+    return result;
+  }
+
   if (gradient->direction == TR_TO_BL) {
     direction[0] = CGPointMake(1, 1);
     direction[1] = CGPointZero;

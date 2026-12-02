@@ -1,0 +1,11 @@
+# Rainbow: all six colours from the left to the right.
+style=round
+width=8.0
+hidpi=on
+inactive_color=0x30ffffff
+
+[dark]
+active_color=gradient(left=0xffe40303,0xffff8c00,0xffffed00,0xff008026,0xff004dff,right=0xff750787)
+
+[light]
+active_color=gradient(left=0xffc00000,0xffe07000,0xffd4c000,0xff006b1f,0xff0040d6,right=0xff600670)

@@ -190,35 +190,83 @@ static const char* gradient_end_name(int direction) {
   }
 }
 
-static bool parse_gradient(struct color_style* style,
-                           const char* token,
-                           int direction,
-                           bool glow) {
-  const char* cursor = token;
-  char prefix[48];
-  char separator[24];
-  snprintf(prefix, sizeof(prefix), "%s%s=",
-           glow ? "=glow(gradient(" : "=gradient(",
-           gradient_start_name(direction));
-  snprintf(separator, sizeof(separator), ",%s=",
-           gradient_end_name(direction));
-  const char* suffix = glow ? "))" : ")";
+// Stores colors (start, middle ..., end) in gradient.
+static void gradient_set_colors(struct gradient* gradient,
+                                const uint32_t* colors, int count) {
+  gradient->color1 = colors[0];
+  gradient->color2 = colors[count - 1];
+  gradient->middle_count = count - 2;
+  for (int i = 0; i < count - 2; ++i) gradient->middle[i] = colors[i + 1];
+}
 
-  uint32_t color1 = 0;
-  uint32_t color2 = 0;
-  if (!consume_literal(&cursor, prefix)
-      || !parse_hex_color(&cursor, &color1)
-      || !consume_literal(&cursor, separator)
-      || !parse_hex_color(&cursor, &color2)
-      || strcmp(cursor, suffix) != 0) {
-    return false;
+// Parses what is inside gradient(...):
+//   <start>=C,[C,...]<end>=C   e.g. top=0xff..,0xff..,bottom=0xff..
+//   angle=<degrees>,C,C[,C...]
+// with 2 to GRADIENT_MAX_COLORS colours.
+static bool parse_gradient_body(const char** cursor,
+                                struct gradient* gradient) {
+  uint32_t colors[GRADIENT_MAX_COLORS];
+  int count = 0;
+
+  if (consume_literal(cursor, "angle=")) {
+    char* end = NULL;
+    errno = 0;
+    float angle = strtof(*cursor, &end);
+    if (end == *cursor || errno == ERANGE || !isfinite(angle)) return false;
+    *cursor = end;
+    while (consume_literal(cursor, ",")) {
+      if (count == GRADIENT_MAX_COLORS
+          || !parse_hex_color(cursor, &colors[count])) {
+        return false;
+      }
+      count++;
+    }
+    if (count < 2) return false;
+    gradient->direction = ANGLE;
+    gradient->angle = fmodf(angle, 360.0f);
+    gradient_set_colors(gradient, colors, count);
+    return true;
   }
 
+  const int directions[] = { TL_TO_BR, TR_TO_BL, T_TO_B, L_TO_R };
+  for (size_t i = 0; i < sizeof(directions) / sizeof(directions[0]); ++i) {
+    char start[24];
+    char end[24];
+    snprintf(start, sizeof(start), "%s=", gradient_start_name(directions[i]));
+    snprintf(end, sizeof(end), ",%s=", gradient_end_name(directions[i]));
+    if (!consume_literal(cursor, start)) continue;
+
+    // The first colour, then middle colours until the end key.
+    if (!parse_hex_color(cursor, &colors[count++])) return false;
+    while (!consume_literal(cursor, end)) {
+      if (count == GRADIENT_MAX_COLORS - 1
+          || !consume_literal(cursor, ",")
+          || !parse_hex_color(cursor, &colors[count])) {
+        return false;
+      }
+      count++;
+    }
+    if (!parse_hex_color(cursor, &colors[count++])) return false;
+    gradient->direction = directions[i];
+    gradient_set_colors(gradient, colors, count);
+    return true;
+  }
+  return false;
+}
+
+static bool parse_gradient(struct color_style* style,
+                           const char* token,
+                           bool glow) {
+  const char* cursor = token;
+  struct gradient gradient = { 0 };
+  if (!consume_literal(&cursor, glow ? "=glow(gradient(" : "=gradient(")
+      || !parse_gradient_body(&cursor, &gradient)
+      || strcmp(cursor, glow ? "))" : ")") != 0) {
+    return false;
+  }
   style->stype = COLOR_STYLE_GRADIENT;
   style->glow = glow;
-  style->gradient.direction = direction;
-  style->gradient.color1 = color1;
-  style->gradient.color2 = color2;
+  style->gradient = gradient;
   return true;
 }
 
@@ -289,12 +337,9 @@ static bool parse_solid(struct color_style* style,
 static bool parse_color(struct color_style* style,
                         const char* token,
                         bool allow_per_edge) {
-  const int directions[] = { TL_TO_BR, TR_TO_BL, T_TO_B, L_TO_R };
-  for (size_t i = 0; i < sizeof(directions) / sizeof(directions[0]); ++i) {
-    if (parse_gradient(style, token, directions[i], true)
-        || parse_gradient(style, token, directions[i], false)) {
-      return true;
-    }
+  if (parse_gradient(style, token, true)
+      || parse_gradient(style, token, false)) {
+    return true;
   }
   if (parse_solid(style, token, true, allow_per_edge)
       || parse_solid(style, token, false, allow_per_edge)) {

@@ -1,0 +1,12 @@
+# Synthwave: an 80s sunset - yellow at the top, through hot pink, to deep
+# purple at the bottom.
+style=round
+width=10.0
+hidpi=on
+inactive_color=0x40ff2a6d
+
+[dark]
+active_color=glow(gradient(top=0xfff9f871,0xffff8c42,0xffff2a6d,bottom=0xff7b2cbf))
+
+[light]
+active_color=glow(gradient(top=0xffd4a017,0xffe0602a,0xffd1105a,bottom=0xff5a189a))

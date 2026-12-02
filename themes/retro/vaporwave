@@ -1,0 +1,11 @@
+# Vaporwave: pastel pink, lavender and cyan running diagonally.
+style=round
+width=10.0
+hidpi=on
+inactive_color=0x30b8a9ff
+
+[dark]
+active_color=glow(gradient(angle=45,0xffff71ce,0xffb967ff,0xff01cdfe))
+
+[light]
+active_color=glow(gradient(angle=45,0xffe0409f,0xff8b3fd9,0xff0096c7))

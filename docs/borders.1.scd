@@ -374,15 +374,19 @@ _<config>/bordersrc_
 	_gradient(top_right=0xAARRGGBB,bottom_left=0xAARRGGBB)_ ++
 	_gradient(top=0xAARRGGBB,bottom=0xAARRGGBB)_ ++
 	_gradient(left=0xAARRGGBB,right=0xAARRGGBB)_ ++
+	_gradient(angle=<degrees>,0xAARRGGBB,0xAARRGGBB[,...])_ ++
 	_glow(0xAARRGGBB[,0xAARRGGBB...])_ ++
-	_glow(gradient(top_left=0xAARRGGBB,bottom_right=0xAARRGGBB))_ ++
-	_glow(gradient(top_right=0xAARRGGBB,bottom_left=0xAARRGGBB))_ ++
-	_glow(gradient(top=0xAARRGGBB,bottom=0xAARRGGBB))_ ++
-	_glow(gradient(left=0xAARRGGBB,right=0xAARRGGBB))_ ++
+	_glow(<gradient>)_ ++
 (You might need to quote these arguments depending on your shell)
 
-	The glow color for a gradient is the alpha-weighted blend of its two
-	endpoint colors.
+	A gradient can have up to eight colors, evenly spaced: the colors
+	between the start and the end key are the middle ones, e.g.
+	gradient(top=0xfff9f871,0xffff2a6d,bottom=0xff7b2cbf). With _angle_, the
+	gradient runs at that angle as in CSS: 0 from the bottom to the top, 90
+	from the left to the right, 180 from the top to the bottom.
+
+	The glow color for a gradient is the alpha-weighted blend of all its
+	colors.
 
 *<application_list>*
 	A comma separated list of application names. This argument should be

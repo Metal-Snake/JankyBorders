@@ -1,0 +1,11 @@
+# Aurora: northern lights - green, teal and violet, slanting across the sky.
+style=round
+width=10.0
+hidpi=on
+inactive_color=0x3020c997
+
+[dark]
+active_color=glow(gradient(angle=160,0xff3dff9e,0xff20c997,0xff4dabf7,0xff9775fa))
+
+[light]
+active_color=glow(gradient(angle=160,0xff12b76a,0xff0f9d76,0xff1c7ed6,0xff7048e8))

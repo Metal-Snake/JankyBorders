@@ -23,6 +23,12 @@ listed in the upstream project.
 - Theme subfolders: a theme in `themes/hacker/gibson` is called `hacker/gibson`, and the
   list groups themes by folder. The example themes are sorted into `hacker/`,
   `matrix/` and `retro/`.
+- Gradients with up to eight colours (`gradient(top=A,B,C,bottom=D)`) and at any angle
+  (`gradient(angle=135,A,B,C)`, as in CSS). The glow of a gradient uses the mean of all
+  its colours.
+- Example themes using them: `retro/synthwave`, `retro/vaporwave`, `retro/outrun`,
+  `nature/aurora`, `nature/sunset`, `nature/fire` and `colors/rainbow`;
+  `matrix/matrix-rain` got a third colour.
 - Vertical and horizontal gradients: `gradient(top=...,bottom=...)` and
   `gradient(left=...,right=...)`, also inside `glow(...)`.
 - Example themes in the `themes` folder, inspired by Hackers and The Matrix:

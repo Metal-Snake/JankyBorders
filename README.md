@@ -118,9 +118,11 @@ changes nothing.
 
 #### Themes
 The `themes` folder of this repository has ready-made themes, sorted into
-subfolders: `neon`, `hacker/` (`acid-burn`, `crash-override`, `gibson`,
-`hack-the-planet`), `matrix/` (`matrix`, `matrix-rain`, `red-pill`) and
-`retro/` (`amber-crt`), all with dark and light mode variants. Copy the ones
+subfolders: `neon`, `colors/` (`rainbow`), `hacker/` (`acid-burn`,
+`crash-override`, `gibson`, `hack-the-planet`), `matrix/` (`matrix`,
+`matrix-rain`, `red-pill`), `nature/` (`aurora`, `fire`, `sunset`) and
+`retro/` (`amber-crt`, `outrun`, `synthwave`, `vaporwave`), all with dark and
+light mode variants. Copy the ones
 you like:
 ```bash
 mkdir -p ~/.config/borders/themes

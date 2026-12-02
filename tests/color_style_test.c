@@ -56,6 +56,44 @@ static void test_rounded_gradient_fill_uses_gradient(void) {
   assert(pixels[center + 2] > 40);
 
   CGGradientRelease(gradient);
+
+  // Angles as in CSS, in pixels: 90 runs left to right, 180 top to bottom
+  // (y points up), 45 from the bottom left towards the top right.
+  struct gradient angled = {
+    .direction = ANGLE,
+    .color1 = 0xffff0000,
+    .color2 = 0xff0000ff,
+    .middle = { 0xff00ff00 },
+    .middle_count = 1,
+    .angle = 90.0f,
+  };
+  CGAffineTransform size = CGAffineTransformMakeScale(200, 100);
+  CGGradientRef angled_gradient = drawing_create_gradient(&angled, size,
+                                                          direction);
+  assert(angled_gradient);
+  CGGradientRelease(angled_gradient);
+  assert(fabs(direction[0].x - 0) < 0.01 && fabs(direction[0].y - 50) < 0.01);
+  assert(fabs(direction[1].x - 200) < 0.01 && fabs(direction[1].y - 50) < 0.01);
+  angled.angle = 180.0f;
+  angled_gradient = drawing_create_gradient(&angled, size, direction);
+  CGGradientRelease(angled_gradient);
+  assert(fabs(direction[0].x - 100) < 0.01 && fabs(direction[0].y - 100) < 0.01);
+  assert(fabs(direction[1].x - 100) < 0.01 && fabs(direction[1].y - 0) < 0.01);
+  angled.angle = 45.0f;
+  angled_gradient = drawing_create_gradient(&angled, size, direction);
+  CGGradientRelease(angled_gradient);
+  assert(direction[0].x < 100 && direction[0].y < 50);
+  assert(direction[1].x > 100 && direction[1].y > 50);
+
+  // The glow colour of a gradient is the mean of all its colours.
+  float a, r, g, b;
+  struct gradient three = { .color1 = 0xffff0000, .color2 = 0xff0000ff,
+                            .middle = { 0xff00ff00 }, .middle_count = 1 };
+  gradient_mix(&three, &a, &r, &g, &b);
+  assert(fabsf(a - 1.0f) < 0.01f);
+  assert(fabsf(r - 1.0f / 3.0f) < 0.01f && fabsf(g - 1.0f / 3.0f) < 0.01f);
+  assert(fabsf(b - 1.0f / 3.0f) < 0.01f);
+
   CGContextRelease(context);
 }
 
@@ -98,6 +136,56 @@ int main(void) {
          & BORDER_UPDATE_MASK_INACTIVE);
   assert(settings.inactive_window.gradient.direction == L_TO_R);
   assert(settings.inactive_window.glow);
+  // More than two colours: the ones between the keys are the middle
+  char rainbow[] = "active_color=gradient(top=0xffff0000,0xffffff00,"
+                   "0xff00ff00,bottom=0xff0000ff)";
+  char* rainbow_arguments[] = { rainbow };
+  assert(parse_settings(&settings, 1, rainbow_arguments)
+         & BORDER_UPDATE_MASK_ACTIVE);
+  assert(settings.active_window.gradient.direction == T_TO_B);
+  assert(settings.active_window.gradient.color1 == 0xffff0000);
+  assert(settings.active_window.gradient.middle_count == 2);
+  assert(settings.active_window.gradient.middle[0] == 0xffffff00);
+  assert(settings.active_window.gradient.middle[1] == 0xff00ff00);
+  assert(settings.active_window.gradient.color2 == 0xff0000ff);
+
+  char angled[] = "active_color=glow(gradient(angle=135,0xffff0080,"
+                  "0xffff8c00,0xffffe600))";
+  char* angled_arguments[] = { angled };
+  assert(parse_settings(&settings, 1, angled_arguments)
+         & BORDER_UPDATE_MASK_ACTIVE);
+  assert(settings.active_window.glow);
+  assert(settings.active_window.gradient.direction == ANGLE);
+  assert(settings.active_window.gradient.angle == 135.0f);
+  assert(settings.active_window.gradient.middle_count == 1);
+  assert(settings.active_window.gradient.color2 == 0xffffe600);
+
+  const char* invalid_gradients[] = {
+    // nine colours (eight at most)
+    "active_color=gradient(angle=0,0xff000001,0xff000002,0xff000003,"
+    "0xff000004,0xff000005,0xff000006,0xff000007,0xff000008,0xff000009)",
+    "active_color=gradient(top=0xff000001,0xff000002,0xff000003,0xff000004,"
+    "0xff000005,0xff000006,0xff000007,0xff000008,bottom=0xff000009)",
+    "active_color=gradient(angle=90,0xffff0000)",      // one colour
+    "active_color=gradient(angle=abc,0xff000000,0xffffffff)",
+    "active_color=gradient(angle=,0xff000000,0xffffffff)",
+    "active_color=gradient(top=0xff000000,,bottom=0xffffffff)",
+  };
+  for (size_t i = 0;
+       i < sizeof(invalid_gradients) / sizeof(invalid_gradients[0]); ++i) {
+    char* argument[] = { (char*)invalid_gradients[i] };
+    assert(!(parse_settings(&settings, 1, argument)
+             & BORDER_UPDATE_MASK_ACTIVE));
+  }
+  // Eight colours are fine.
+  char eight[] = "active_color=gradient(left=0xff000001,0xff000002,"
+                 "0xff000003,0xff000004,0xff000005,0xff000006,0xff000007,"
+                 "right=0xff000008)";
+  char* eight_arguments[] = { eight };
+  assert(parse_settings(&settings, 1, eight_arguments)
+         & BORDER_UPDATE_MASK_ACTIVE);
+  assert(settings.active_window.gradient.middle_count == 6);
+
   // The ends must match the direction
   char mixed[] = "active_color=gradient(top=0xff000000,right=0xffffffff)";
   char* mixed_arguments[] = { mixed };

@@ -9,8 +9,6 @@
 - [ ] **Focus transition**: fade the border in/out (window alpha, no redraw) or blend the
   colour over ~200 ms when the focus changes; an option such as
   `focus_animation=fade|color|off` with a duration.
-- [ ] **Gradients with more than two colours**: e.g. `gradient(top=...,middle=...,bottom=...)`
-  or a free angle, for rainbow/synthwave looks.
 - [ ] **Colour per Space**: each Space gets its own border colour, so it is clear which
   Space is shown.
 - [ ] **Colour by macOS Focus mode**: e.g. another border while Do Not Disturb is on;

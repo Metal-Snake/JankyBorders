@@ -266,7 +266,7 @@ static bool border_draw_gradient_glow(CGContextRef context,
   if (!context || !gradient || !path) return false;
 
   float a, r, g, b;
-  colors_mix(gradient->color1, gradient->color2, &a, &r, &g, &b);
+  gradient_mix(gradient, &a, &r, &g, &b);
   CGColorRef glow_color = CGColorCreateGenericRGB(r, g, b, a);
 
   CGContextSaveGState(context);

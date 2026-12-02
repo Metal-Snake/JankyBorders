@@ -470,20 +470,22 @@ The color argument can take the special values:
 .br
 \fIgradient(left=0xAARRGGBB,right=0xAARRGGBB)\fR 
 .br
+\fIgradient(angle=<degrees>,0xAARRGGBB,0xAARRGGBB[,.\&.\&.\&])\fR 
+.br
 \fIglow(0xAARRGGBB[,0xAARRGGBB.\&.\&.\&])\fR 
 .br
-\fIglow(gradient(top_left=0xAARRGGBB,bottom_right=0xAARRGGBB))\fR 
-.br
-\fIglow(gradient(top_right=0xAARRGGBB,bottom_left=0xAARRGGBB))\fR 
-.br
-\fIglow(gradient(top=0xAARRGGBB,bottom=0xAARRGGBB))\fR 
-.br
-\fIglow(gradient(left=0xAARRGGBB,right=0xAARRGGBB))\fR 
+\fIglow(<gradient>)\fR 
 .br
 (You might need to quote these arguments depending on your shell)
 .PP
-The glow color for a gradient is the alpha\-weighted blend of its two
-endpoint colors.\&
+A gradient can have up to eight colors, evenly spaced: the colors
+between the start and the end key are the middle ones, e.\&g.\&
+gradient(top=0xfff9f871,0xffff2a6d,bottom=0xff7b2cbf).\& With \fIangle\fR, the
+gradient runs at that angle as in CSS: 0 from the bottom to the top, 90
+from the left to the right, 180 from the top to the bottom.\&
+.PP
+The glow color for a gradient is the alpha\-weighted blend of all its
+colors.\&
 .PP
 .RE
 \fB<application_list>\fR

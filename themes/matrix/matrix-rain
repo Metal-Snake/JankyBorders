@@ -1,12 +1,12 @@
-# Matrix rain: a glow that fades from bright green at the top to dark green
-# at the bottom, like the falling code.
+# Matrix rain: a glow that fades from a bright head through the typical
+# phosphor green to dark green at the bottom, like the falling code.
 style=round
 width=10.0
 hidpi=on
 inactive_color=0x40003b00
 
 [dark]
-active_color=glow(gradient(top=0xffccffcc,bottom=0xff003b00))
+active_color=glow(gradient(top=0xffccffcc,0xff00ff41,bottom=0xff003b00))
 
 [light]
-active_color=glow(gradient(top=0xff00ff41,bottom=0xff003b00))
+active_color=glow(gradient(top=0xff00ff41,0xff008f11,bottom=0xff003b00))

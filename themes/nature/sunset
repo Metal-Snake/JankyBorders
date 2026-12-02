@@ -1,0 +1,11 @@
+# Sunset: gold, orange, rose and dusk blue from the top down.
+style=round
+width=10.0
+hidpi=on
+inactive_color=0x30ff7a59
+
+[dark]
+active_color=glow(gradient(top=0xffffd166,0xffff9f43,0xffff6b6b,bottom=0xff5f6caf))
+
+[light]
+active_color=glow(gradient(top=0xffe0a800,0xffe07b00,0xffd64545,bottom=0xff3d4a8f))
