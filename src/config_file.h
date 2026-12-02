@@ -223,6 +223,10 @@ static inline int config_text_split_checked(char* text,
 // Whether the interactive borders --theme list applies the selected theme
 // at once (on, default) or only after Enter (off).
 #define CONFIG_KEY_THEME_PREVIEW "theme_preview"
+// borders flash: colour, number of blinks, length of one blink in ms.
+#define CONFIG_KEY_FLASH_COLOR "flash_color"
+#define CONFIG_KEY_FLASH_COUNT "flash_count"
+#define CONFIG_KEY_FLASH_BLINK_MS "flash_blink_ms"
 
 enum config_file_import {
   CONFIG_FILE_IMPORT_KEEP,  // use the file where it is (default)
@@ -234,7 +238,8 @@ enum config_file_import {
 static inline bool config_setting_key_is_known(const char* key,
                                                size_t key_length) {
   const char* known[] = { CONFIG_KEY_THEME, CONFIG_KEY_FILE_IMPORT,
-                          CONFIG_KEY_THEME_PREVIEW };
+                          CONFIG_KEY_THEME_PREVIEW, CONFIG_KEY_FLASH_COLOR,
+                          CONFIG_KEY_FLASH_COUNT, CONFIG_KEY_FLASH_BLINK_MS };
   for (size_t i = 0; i < sizeof(known) / sizeof(known[0]); ++i) {
     if (key_length == strlen(known[i])
         && strncmp(key, known[i], key_length) == 0) {

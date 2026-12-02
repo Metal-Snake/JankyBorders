@@ -15,6 +15,22 @@ void windows_window_hide(struct table* windows, uint32_t wid);
 void windows_window_unhide(struct table* windows, uint32_t wid);
 void windows_window_move(struct table* windows, uint32_t wid);
 bool windows_window_create(struct table* windows, uint32_t wid, uint64_t sid);
+// borders flash: colour, number of blinks and length of one blink (on and
+// off) in milliseconds, set in the config file.
+#define FLASH_DEFAULT_COUNT 3
+#define FLASH_DEFAULT_BLINK_MS 300
+struct flash_settings {
+  struct color_style color;
+  int count;
+  int blink_ms;
+};
+void windows_set_flash_settings(const struct flash_settings* settings);
+
+// Lets the border of the focused window blink, in color or (NULL) in the
+// colour of the flash settings.
+void windows_flash_focused(struct table* windows,
+                           const struct color_style* color);
+
 // Recomputes the settings of each window from the rules of its application
 // (after the settings for all windows or the rules changed).
 void windows_refresh_app_rules(struct table* windows);

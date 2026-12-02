@@ -187,6 +187,15 @@ verification boundary.
 	mode keeps one value per option; the same option given later without a
 	mode replaces the values stored for both modes.
 
+*flash*[*=*_<color>_]
+	Lets the border of the focused window blink, e.g. at the end of a script:
+	make && borders flash. The border is drawn in the flash color, then only
+	its opacity changes, so this is cheap. Without a color, flash_color from
+	the config file is used (default white); flash_count and flash_blink_ms
+	there set the number of blinks (default 3) and the length of one blink in
+	milliseconds (default 300). A new flash ends one that is still running.
+	flash is a command and cannot be used in theme files.
+
 *reset*
 	Resets all options to their defaults before the options that follow it
 	are applied, including _blacklist_, _whitelist_, _active_only_, the
@@ -344,6 +353,17 @@ _<config>/config_
 	_theme_preview=on|off_ ++
 	Whether the theme list of *--theme* previews the selected theme (default:
 	on).
+
+	_flash_color=<color>_ ++
+	The color of *flash* (default: white). Gradients and glow are allowed.
+
+	_flash_count=<number>_ ++
+	How often *flash* blinks, 1 to 20 (default: 3).
+
+	_flash_blink_ms=<milliseconds>_ ++
+	The length of one blink, on and off together, 50 to 2000 (default: 300).
+
+	Changes to this file take effect at once while borders runs.
 
 _<config>/bordersrc_
 	Deprecated. Used at start-up only when no theme is set, with a warning.

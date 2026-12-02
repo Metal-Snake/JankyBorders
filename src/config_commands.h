@@ -2,6 +2,7 @@
 #include <stdbool.h>
 #include "border.h"
 #include "config_file.h"
+#include "windows.h"
 
 // Command line option that loads a configuration file: borders --file <path>
 #define FILE_OPT "--file"
@@ -54,6 +55,10 @@ bool config_file_import_option(const char* argument,
 // the defaults) again.
 int config_command_theme(const char* name, int import_override,
                          int preview_mode);
+
+// The settings of borders flash from the config file (flash_color,
+// flash_count, flash_blink_ms); defaults for missing or invalid values.
+void config_read_flash_settings(struct flash_settings* flash);
 
 // Path of <config>/borders/config, the settings file of borders itself.
 bool config_settings_file(char* path, size_t path_size);

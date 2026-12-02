@@ -28,6 +28,7 @@ struct settings* border_get_settings(struct border* border) {
   assert(pthread_main_np() != 0);
   // apply-to for this window, then a rule for its application, then the
   // settings for all windows.
+  if (border->flashing) return &border->flash_settings;
   if (border->setting_override.enabled) return &border->setting_override;
   if (border->app_rule_enabled) return &border->app_settings;
   return &g_settings;

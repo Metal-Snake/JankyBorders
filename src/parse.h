@@ -17,6 +17,10 @@ extern const char* g_parse_warning_context;
 // Suppresses those warnings, e.g. while a file is only being checked.
 extern bool g_parse_quiet;
 
+// Parses one colour as written after "active_color=" (solid, glow or
+// gradient, no per-edge colours). Warns and returns false when invalid.
+bool parse_color_value(const char* value, struct color_style* style);
+
 uint32_t parse_settings(struct settings* settings, int count, char** arguments);
 uint32_t parse_settings_override(struct settings* settings,
                                  int count,

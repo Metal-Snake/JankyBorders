@@ -14,6 +14,9 @@ listed in the upstream project.
 
 ### Added
 
+- `borders flash` lets the focused border blink, e.g. `make && borders flash`;
+  `borders flash=<color>` uses another colour once. `flash_color`, `flash_count` and
+  `flash_blink_ms` in the config file set the defaults (white, 3 blinks of 300 ms).
 - Rules per application: lines after `[app <name>, ...]` in a theme (or
   `app:<name>:<option>` on the command line) only apply to the windows of those
   applications, on top of the settings for all windows and the current mode.

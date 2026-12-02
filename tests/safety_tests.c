@@ -405,6 +405,29 @@ static void test_filter_scope(void) {
   assert(!app_rules_apply("Terminal", &after_clear));
   assert(after_clear.border_width == 4.f);
 
+  // borders flash: a command checked by the parser, carried out by the
+  // handler. Its colour, count and length live in the config file.
+  struct settings flash_settings = { 0 };
+  char* flash_valid[] = { "flash", "flash=0xffff3b30",
+                          "flash=glow(0xff00ffd5)" };
+  assert(parse_settings(&flash_settings, 3, flash_valid)
+         == BORDER_UPDATE_MASK_SETTING);
+  char* flash_invalid[] = { "flash=red" };
+  assert(parse_settings(&flash_settings, 1, flash_invalid) == 0);
+  char* flash_color[] = { "flash_color=0xffff9500" };  // not an option
+  assert(parse_settings(&flash_settings, 1, flash_color) == 0);
+  struct color_style flash_style;
+  assert(parse_color_value("0xffff9500", &flash_style));
+  assert(flash_style.stype == COLOR_STYLE_SOLID);
+  assert(flash_style.colors[0] == 0xffff9500);
+  assert(parse_color_value("glow(gradient(top=0xff000000,bottom=0xffffffff))",
+                           &flash_style));
+  assert(flash_style.glow && flash_style.stype == COLOR_STYLE_GRADIENT);
+  assert(!parse_color_value("red", &flash_style));
+  char* flash_override[] = { "flash", "apply-to=42" };
+  assert(parse_settings_contains_global_control(2, flash_override));
+  assert(!parse_settings_scope_is_valid(2, flash_override));
+
   char* active_only_override[] = { "active_only=on", "apply-to=42" };
   assert(parse_settings_contains_global_control(2, active_only_override));
   assert(!parse_settings_scope_is_valid(2, active_only_override));

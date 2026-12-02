@@ -392,6 +392,86 @@ void windows_refresh_app_rules(struct table* windows) {
   }
 }
 
+// borders flash: the border is drawn once in the flash colour and then
+// only its alpha toggles (cheap, no redraw) before the normal colours come
+// back. Each step looks the border up by its window id, so a window closed
+// meanwhile is simply skipped; a newer flash makes older steps stop.
+static struct flash_settings flash_settings = {
+  .color = { .stype = COLOR_STYLE_SOLID,
+             .colors = { 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff } },
+  .count = FLASH_DEFAULT_COUNT,
+  .blink_ms = FLASH_DEFAULT_BLINK_MS,
+};
+static uint64_t flash_generation = 0;
+
+void windows_set_flash_settings(const struct flash_settings* settings) {
+  flash_settings = *settings;
+}
+static uint32_t flash_wid = 0;  // window whose border is blinking, or 0
+
+// Ends a blink at once: normal colours, fully visible.
+static void windows_flash_finish(struct table* windows) {
+  if (!flash_wid) return;
+  struct border* border = table_find(windows, &flash_wid);
+  flash_wid = 0;
+  if (!border) return;
+  border->flashing = false;
+  if (!border->wid) return;
+  SLSSetWindowAlpha(border->cid, border->wid, 1.f);
+  border->needs_redraw = true;
+  border_update(border, true);
+}
+
+static void windows_flash_step(struct table* windows, uint32_t wid,
+                               uint64_t generation, int step) {
+  if (generation != flash_generation) return;
+  struct border* border = table_find(windows, &wid);
+  if (!border || !border->wid) return;
+
+  if (step >= flash_settings.count * 2) {
+    windows_flash_finish(windows);
+    return;
+  }
+  // Odd steps hide the border, even steps show it.
+  SLSSetWindowAlpha(border->cid, border->wid, step % 2 ? 0.f : 1.f);
+  // Each blink is "on" for half of its time and "off" for the other half.
+  int64_t step_ms = flash_settings.blink_ms / 2;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, step_ms * NSEC_PER_MSEC),
+                 dispatch_get_main_queue(), ^{
+    windows_flash_step(windows, wid, generation, step + 1);
+  });
+}
+
+void windows_flash_focused(struct table* windows,
+                           const struct color_style* color) {
+  for (int i = 0; i < windows->capacity; ++i) {
+    for (struct bucket* bucket = windows->buckets[i];
+         bucket;
+         bucket = bucket->next) {
+      struct border* border = bucket->value;
+      if (!border || !border->focused || !border->wid) continue;
+
+      // A blink still running (on this or another border) ends first, so no
+      // border stays hidden or in the flash colour.
+      flash_generation++;
+      windows_flash_finish(windows);
+
+      // The settings the border has now, with the flash colour as its
+      // active colour.
+      border->flashing = false;
+      border->flash_settings = *border_get_settings(border);
+      border->flash_settings.active_window =
+          color ? *color : flash_settings.color;
+      border->flashing = true;
+      border->needs_redraw = true;
+      border_update(border, true);
+      flash_wid = border->target_wid;
+      windows_flash_step(windows, flash_wid, ++flash_generation, 0);
+      return;
+    }
+  }
+}
+
 static enum window_tracking_eligibility windows_window_eligibility(
     int cid,
     uint32_t wid) {

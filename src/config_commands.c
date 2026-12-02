@@ -53,6 +53,17 @@ static char* config_line_argument(const struct config_line* line,
 
   // Loading a file always starts from the defaults, so "reset" is implied.
   if (strcmp(line->text, "reset") == 0) return NULL;
+  // flash is a command; in a file it would blink on every load. Its
+  // settings belong to the config file, not to a theme.
+  if (strcmp(line->text, "flash") == 0
+      || strncmp(line->text, "flash=", strlen("flash=")) == 0
+      || strncmp(line->text, "flash_", strlen("flash_")) == 0) {
+    if (!g_parse_quiet) {
+      printf("[?] Borders: %s: flash is a command; its colour, count and "
+             "length are set in the config file\n", location);
+    }
+    return NULL;
+  }
   // A file describes the whole appearance; per-window settings need window
   // ids that only exist at runtime.
   if (strncmp(line->text, "apply-to=", strlen("apply-to=")) == 0) {
@@ -434,6 +445,48 @@ static bool config_write_theme(const char* settings_file,
   }
   free(new_text);
   return updated;
+}
+
+// Reads an integer setting between minimum and maximum; keeps *value and
+// warns when the setting is invalid.
+static void config_read_number(const char* settings_file, const char* key,
+                               int minimum, int maximum, int* value) {
+  char text[32];
+  if (!config_read_setting(settings_file, key, text, sizeof(text), false)) {
+    return;
+  }
+  char* end = NULL;
+  long number = strtol(text, &end, 10);
+  if (end == text || *end || number < minimum || number > maximum) {
+    printf("[?] Borders: %s: %s must be a number from %d to %d, got '%s'\n",
+           settings_file, key, minimum, maximum, text);
+    return;
+  }
+  *value = (int)number;
+}
+
+void config_read_flash_settings(struct flash_settings* flash) {
+  *flash = (struct flash_settings) {
+    .color = { .stype = COLOR_STYLE_SOLID,
+               .colors = { 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff } },
+    .count = FLASH_DEFAULT_COUNT,
+    .blink_ms = FLASH_DEFAULT_BLINK_MS,
+  };
+  char settings_file[PATH_MAX];
+  if (!config_settings_file(settings_file, sizeof(settings_file))) return;
+
+  char color[512];
+  if (config_read_setting(settings_file, CONFIG_KEY_FLASH_COLOR, color,
+                          sizeof(color), false)) {
+    struct color_style style;
+    if (parse_color_value(color, &style)) flash->color = style;
+    else printf("[?] Borders: %s: invalid %s '%s'\n", settings_file,
+                CONFIG_KEY_FLASH_COLOR, color);
+  }
+  config_read_number(settings_file, CONFIG_KEY_FLASH_COUNT, 1, 20,
+                     &flash->count);
+  config_read_number(settings_file, CONFIG_KEY_FLASH_BLINK_MS, 50, 2000,
+                     &flash->blink_ms);
 }
 
 bool config_remembered_file(char* path, size_t path_size) {

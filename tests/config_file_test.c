@@ -117,6 +117,9 @@ static void test_settings_values(void) {
   free(updated);
 
   assert(config_setting_key_is_known("file_import", 11));
+  assert(config_setting_key_is_known("flash_color", 11));
+  assert(config_setting_key_is_known("flash_count", 11));
+  assert(config_setting_key_is_known("flash_blink_ms", 14));
   enum config_file_import mode = CONFIG_FILE_IMPORT_KEEP;
   assert(config_file_import_parse("move", &mode));
   assert(mode == CONFIG_FILE_IMPORT_MOVE);

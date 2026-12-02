@@ -227,6 +227,16 @@ borders --screen-capture-status
 borders --request-screen-capture
 ```
 
+#### Flash the focused border
+`borders flash` lets the border of the focused window blink, for example when
+a long command is done:
+```bash
+make && borders flash || borders flash=0xffff3b30
+```
+The colour, the number of blinks and the length of one blink are set in
+`~/.config/borders/config`: `flash_color=0xffffffff`, `flash_count=3`,
+`flash_blink_ms=300` (the defaults).
+
 #### Updating the border properties during runtime
 If a `borders` process is already running, invoking a new `borders` instance
 with any combination of the available options will update the properties of

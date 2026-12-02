@@ -2,8 +2,6 @@
 
 ## Features
 
-- [ ] **`borders flash`**: let the active border light up briefly, for scripts such as
-  `make && borders flash`.
 - [ ] **Focus transition**: fade the border in/out (window alpha, no redraw) or blend the
   colour over ~200 ms when the focus changes; an option such as
   `focus_animation=fade|color|off` with a duration.

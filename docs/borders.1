@@ -228,6 +228,17 @@ mode keeps one value per option; the same option given later without a
 mode replaces the values stored for both modes.\&
 .PP
 .RE
+\fBflash\fR[\fB=\fR\fI<color>\fR]
+.RS 4
+Lets the border of the focused window blink, e.\&g.\& at the end of a script:
+make && borders flash.\& The border is drawn in the flash color, then only
+its opacity changes, so this is cheap.\& Without a color, flash_color from
+the config file is used (default white); flash_count and flash_blink_ms
+there set the number of blinks (default 3) and the length of one blink in
+milliseconds (default 300).\& A new flash ends one that is still running.\&
+flash is a command and cannot be used in theme files.\&
+.PP
+.RE
 \fBreset\fR
 .RS 4
 Resets all options to their defaults before the options that follow it
@@ -423,6 +434,20 @@ keep).\&
 .br
 Whether the theme list of \fB\-\-theme\fR previews the selected theme (default:
 on).\&
+.PP
+\fIflash_color=<color>\fR 
+.br
+The color of \fBflash\fR (default: white).\& Gradients and glow are allowed.\&
+.PP
+\fIflash_count=<number>\fR 
+.br
+How often \fBflash\fR blinks, 1 to 20 (default: 3).\&
+.PP
+\fIflash_blink_ms=<milliseconds>\fR 
+.br
+The length of one blink, on and off together, 50 to 2000 (default: 300).\&
+.PP
+Changes to this file take effect at once while borders runs.\&
 .PP
 .RE
 \fI<config>/bordersrc\fR

@@ -344,6 +344,22 @@ static void apply_arguments(int argument_count, char** arguments) {
   } else if (update_mask & BORDER_UPDATE_MASK_INACTIVE) {
     windows_update_inactive(&g_windows);
   }
+
+  // borders flash[=<color>]: let the focused border blink, after the other
+  // options of the same call.
+  for (int i = 0; i < argument_count; ++i) {
+    if (strcmp(arguments[i], "flash") == 0) {
+      windows_flash_focused(&g_windows, NULL);
+    } else if (strncmp(arguments[i], "flash=", 6) == 0) {
+      // A colour only for this flash
+      struct color_style color;
+      bool quiet = g_parse_quiet;
+      g_parse_quiet = true;
+      bool valid = parse_color_value(arguments[i] + 6, &color);
+      g_parse_quiet = quiet;
+      if (valid) windows_flash_focused(&g_windows, &color);
+    }
+  }
 }
 
 // Live reload of the active theme: the service watches the config file (to
@@ -404,12 +420,21 @@ static void theme_watch_update(void) {
   }
 }
 
+// Colour, count and length of borders flash from the config file.
+static void flash_settings_load(void) {
+  struct flash_settings flash;
+  config_read_flash_settings(&flash);
+  windows_set_flash_settings(&flash);
+}
+
 static void config_file_changed(void* context) {
   (void)context;
+  flash_settings_load();
   theme_watch_update();
 }
 
 static void reload_watch_start(void) {
+  flash_settings_load();
   char settings_file[PATH_MAX];
   if (config_settings_file(settings_file, sizeof(settings_file))) {
     g_config_watch = file_watch_start(settings_file, config_file_changed,

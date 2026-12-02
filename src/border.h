@@ -147,6 +147,11 @@ struct border {
   char app_name[256];
   bool app_rule_enabled;
   struct settings app_settings;
+
+  // borders flash: while flashing, the border is drawn with flash_settings
+  // (the current settings with the flash colour) and blinks.
+  bool flashing;
+  struct settings flash_settings;
 };
 
 struct border* border_create();

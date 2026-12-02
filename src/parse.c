@@ -407,6 +407,17 @@ static uint32_t parse_settings_internal(struct settings* settings,
         update_mask |= BORDER_UPDATE_MASK_INACTIVE;
       }
     }
+    else if (strcmp(arguments[i], "flash") == 0
+             || str_starts_with(arguments[i], "flash=")) {
+      // A command, carried out by the message handler: let the focused
+      // border blink, optionally in the colour given here.
+      struct color_style flash;
+      if (global_controls
+          && (arguments[i][strlen("flash")] == '\0'
+              || parse_color(&flash, arguments[i] + strlen("flash"), false))) {
+        update_mask |= BORDER_UPDATE_MASK_SETTING;
+      }
+    }
     else if (str_starts_with(arguments[i], background_color)) {
       struct color_style bg;
       if (parse_color(&bg,
@@ -592,6 +603,18 @@ static uint32_t parse_settings_internal(struct settings* settings,
   return update_mask;
 }
 
+bool parse_color_value(const char* value, struct color_style* style) {
+  if (!value || !style) return false;
+  // parse_color expects the text after the option name, i.e. "=<color>".
+  size_t size = strlen(value) + 2;
+  char* token = malloc(size);
+  if (!token) return false;
+  snprintf(token, size, "=%s", value);
+  bool parsed = parse_color(style, token, false);
+  free(token);
+  return parsed;
+}
+
 uint32_t parse_settings(struct settings* settings, int count, char** arguments) {
   return parse_settings_internal(settings, count, arguments, true);
 }
@@ -622,6 +645,10 @@ bool parse_settings_contains_global_control(int count, char** arguments) {
   for (int i = 0; i < count; ++i) {
     bool enabled = false;
     if (arguments[i] && strcmp(arguments[i], "reset") == 0) return true;
+    if (arguments[i] && (strcmp(arguments[i], "flash") == 0
+                         || strncmp(arguments[i], "flash=", 6) == 0)) {
+      return true;
+    }
     if (mode_option_split(arguments[i], NULL, NULL)) return true;
     if (arguments[i]
         && strncmp(arguments[i], APP_OPTION_PREFIX,
