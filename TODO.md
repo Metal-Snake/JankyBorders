@@ -13,12 +13,6 @@
 
 ## From the fork check (2026-12-02)
 
-- [ ] **Square windows get a round clip**: `windows.c` turns a corner radius of 0 from the
-  window server into 9 (`radius > 0 ? radius : 9`). Keep 0 when the API returns it
-  (noomz `0a0362f`).
-- [ ] **`position=auto` at a screen edge**: the inset for the top/bottom screen edge goes
-  to the wrong side of the unflipped context, and the 1 pt inner clip shows; the border
-  looks thinner there (TYZRPVX `4d2a0a7`, `geometry.h`).
 - [ ] **Border stays ~0.3 s after a window starts closing** on macOS 27: hide it on the
   Accessibility destroyed notification of the focused window (TYZRPVX `83b2f92`).
 - [ ] **AeroSpace workspace switches leave ghost borders** on macOS 27: delay window

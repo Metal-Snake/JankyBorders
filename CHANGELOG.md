@@ -44,6 +44,13 @@ listed in the upstream project.
   `hacker/acid-burn`, `hacker/crash-override`, `hacker/gibson`, `hacker/hack-the-planet`,
   `matrix/matrix`, `matrix/matrix-rain`, `matrix/red-pill`, `retro/amber-crt`, plus `neon`.
 
+### Fixed
+
+- Square windows (a corner radius of 0) get a square border again instead of one with
+  9 pt rounded corners.
+- `position=auto` at a screen edge: every edge shows the same width; edges at the top or
+  bottom of the screen were moved on the wrong side, and the other edges were 1 pt wider.
+
 ### Changed
 
 - `borders theme` replaces `borders --theme`, like other commands such as `flash` and

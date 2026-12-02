@@ -607,15 +607,18 @@ static bool windows_window_create_internal(struct table* windows,
             windows_border_apply_app_rule(border);
           }
 
-          int32_t radius = 0;
-
-          // Determine window corner radius
+          // Determine window corner radius; 0 is a valid answer (square
+          // window), see border_window_radius.
+          bool radius_reported = false;
+          double reported_radius = 0.0;
           if (JBSLSWindowIteratorGetCornerRadii) {
             CFArrayRef radii_ref = JBSLSWindowIteratorGetCornerRadii(iterator);
             if (radii_ref && CFArrayGetCount(radii_ref) > 0) {
               CFNumberRef value = CFArrayGetValueAtIndex(radii_ref, 0);
               if (value && CFGetTypeID(value) == CFNumberGetTypeID()) {
-                CFNumberGetValue(value, kCFNumberSInt32Type, &radius);
+                radius_reported = CFNumberGetValue(value,
+                                                   kCFNumberDoubleType,
+                                                   &reported_radius);
               }
             }
             // Despite "Get" in its name, this returns a new array on every
@@ -623,10 +626,15 @@ static bool windows_window_create_internal(struct table* windows,
             // so the caller owns it and must release it.
             if (radii_ref) CFRelease(radii_ref);
           }
-          radius = radius > 0 ? radius : 9;
-
+          CGFloat radius = border_window_radius(radius_reported,
+                                                reported_radius);
           border->radius = radius;
-          border->inner_radius = radius + 1;
+          border->inner_radius = border_window_inner_radius(radius);
+          debug("Window %u (%s): corner radius %.1f%s\n",
+                wid,
+                border->app_name,
+                (double)radius,
+                radius_reported ? "" : " (not reported, fallback)");
           border->target_wid = wid;
           border->sid = sid;
           // Creation only prepares an unfocused helper. The central resolver

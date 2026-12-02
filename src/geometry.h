@@ -106,15 +106,38 @@ static inline CGRect border_geometry_select_display(CGRect window_frame,
   return selected;
 }
 
+// The window server reports no corner radius for some windows; upstream
+// JankyBorders used 9 pt for them, the radius of windows before macOS 26.
+#define BORDER_FALLBACK_WINDOW_RADIUS 9.0
+
+// The corner radius to draw for a window: what the window server reports,
+// including 0 for square windows (a round clip would leave gaps at their
+// corners), or the fallback when it reports nothing usable.
+static inline CGFloat border_window_radius(bool reported, double radius) {
+  if (!reported || radius < 0.0 || radius != radius) {
+    return BORDER_FALLBACK_WINDOW_RADIUS;
+  }
+  return radius;
+}
+
+// The radius of the clip inside the border: one point larger than the window
+// radius so no window pixel at the corner shows through, but 0 for a square
+// window.
+static inline CGFloat border_window_inner_radius(CGFloat radius) {
+  return radius > 0.0 ? radius + 1.0 : 0.0;
+}
+
+// Insets each side of rect; min_y and max_y name the sides by coordinate,
+// not by "top" or "bottom", which depend on whether y grows up or down.
 static inline CGRect border_geometry_inset_edges(CGRect rect,
                                                   CGFloat left,
                                                   CGFloat right,
-                                                  CGFloat top,
-                                                  CGFloat bottom) {
+                                                  CGFloat min_y,
+                                                  CGFloat max_y) {
   rect.origin.x += left;
-  rect.origin.y += top;
+  rect.origin.y += min_y;
   rect.size.width -= left + right;
-  rect.size.height -= top + bottom;
+  rect.size.height -= min_y + max_y;
   return rect;
 }
 
@@ -156,49 +179,47 @@ static inline struct border_geometry border_geometry_calculate(
   } else if (position == BORDER_POSITION_AUTO
              && !CGRectIsNull(display_frame)
              && !CGRectIsEmpty(display_frame)) {
-    CGFloat left = 0.0;
-    CGFloat right = 0.0;
-    CGFloat top = 0.0;
-    CGFloat bottom = 0.0;
-    CGFloat clip_left = 1.0;
-    CGFloat clip_right = 1.0;
-    CGFloat clip_top = 1.0;
-    CGFloat clip_bottom = 1.0;
-
+    // window_frame and display_frame use screen coordinates (y grows down).
     if (CGRectGetMinX(window_frame) - half_width
         < CGRectGetMinX(display_frame)) {
       geometry.inset_edges |= BORDER_INSET_LEFT;
-      left = half_width;
-      clip_left = border_width;
     }
     if (CGRectGetMaxX(window_frame) + half_width
         > CGRectGetMaxX(display_frame)) {
       geometry.inset_edges |= BORDER_INSET_RIGHT;
-      right = half_width;
-      clip_right = border_width;
     }
     if (CGRectGetMinY(window_frame) - half_width
         < CGRectGetMinY(display_frame)) {
       geometry.inset_edges |= BORDER_INSET_TOP;
-      top = half_width;
-      clip_top = border_width;
     }
     if (CGRectGetMaxY(window_frame) + half_width
         > CGRectGetMaxY(display_frame)) {
       geometry.inset_edges |= BORDER_INSET_BOTTOM;
-      bottom = half_width;
-      clip_bottom = border_width;
     }
 
-    geometry.path_bounds = border_geometry_inset_edges(
-        geometry.drawing_bounds, left, right, top, bottom);
-    geometry.clip_bounds = border_geometry_inset_edges(
-        geometry.drawing_bounds,
-        clip_left,
-        clip_right,
-        clip_top,
-        clip_bottom);
-    geometry.force_above = geometry.inset_edges != 0;
+    if (geometry.inset_edges != 0) {
+      // The border is then drawn above the window, so every edge must show
+      // the same half width that order=below shows away from the screen
+      // edge: a moved edge shows the inner half of a stroke moved fully
+      // inside the window, every other edge is clipped at the window edge
+      // (the usual 1 pt clip margin would show above the window).
+      CGFloat left = geometry.inset_edges & BORDER_INSET_LEFT
+                     ? half_width : 0.0;
+      CGFloat right = geometry.inset_edges & BORDER_INSET_RIGHT
+                      ? half_width : 0.0;
+      CGFloat screen_top = geometry.inset_edges & BORDER_INSET_TOP
+                           ? half_width : 0.0;
+      CGFloat screen_bottom = geometry.inset_edges & BORDER_INSET_BOTTOM
+                              ? half_width : 0.0;
+
+      // The border window's drawing context is not flipped (y grows up),
+      // so the screen top is its MaxY side and the screen bottom its MinY
+      // side.
+      geometry.path_bounds = border_geometry_inset_edges(
+          geometry.drawing_bounds, left, right, screen_bottom, screen_top);
+      geometry.clip_bounds = geometry.path_bounds;
+      geometry.force_above = true;
+    }
   }
 
   geometry.frame.origin = CGPointZero;
