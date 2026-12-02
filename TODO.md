@@ -23,6 +23,12 @@
   pushed by a window manager (chixing `27db5a5`), fade out the focused border after a
   delay (FrankiNarvaez `5a9fa1a`).
 
+## Next release
+
+- [ ] Publish `packaging/homebrew/jankyborders.rb` to the tap (with the new `url` and
+  `sha256`): it restarts the service after `brew upgrade` (`post_install`) and its
+  caveats describe the built-in themes.
+
 ## Open questions
 
 - [ ] **`adaptive_color`**: disabled because a ScreenCaptureKit capture in the border
