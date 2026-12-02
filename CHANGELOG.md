@@ -26,6 +26,8 @@ listed in the upstream project.
 - Gradients with up to eight colours (`gradient(top=A,B,C,bottom=D)`) and at any angle
   (`gradient(angle=135,A,B,C)`, as in CSS). The glow of a gradient uses the mean of all
   its colours.
+- A `square` example theme; all other example themes use round borders, which suit the
+  strongly rounded windows of macOS 26 and later.
 - Example themes using them: `retro/synthwave`, `retro/vaporwave`, `retro/outrun`,
   `nature/aurora`, `nature/sunset`, `nature/fire` and `colors/rainbow`;
   `matrix/matrix-rain` got a third colour.

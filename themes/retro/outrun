@@ -1,7 +1,6 @@
 # Outrun: neon magenta to cyan with a violet middle, from the left to the
 # right, like a car racing into the grid.
-style=square
-corner_fill=on
+style=round
 width=8.0
 hidpi=on
 inactive_color=0x3000f0ff

@@ -1,0 +1,16 @@
+# Square: square corners instead of the rounded ones. corner_fill=on fills
+# the small gaps at the rounded window corners, so the window itself looks
+# square. On macOS 26 and later, with their strongly rounded windows, the
+# round styles usually look better.
+style=square
+corner_fill=on
+width=6.0
+hidpi=on
+
+[dark]
+active_color=0xff4dabf7
+inactive_color=0xff495057
+
+[light]
+active_color=0xff1c7ed6
+inactive_color=0xffadb5bd

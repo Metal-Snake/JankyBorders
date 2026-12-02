@@ -118,7 +118,7 @@ changes nothing.
 
 #### Themes
 The `themes` folder of this repository has ready-made themes, sorted into
-subfolders: `neon`, `colors/` (`rainbow`), `hacker/` (`acid-burn`,
+subfolders: `neon`, `square`, `colors/` (`rainbow`), `hacker/` (`acid-burn`,
 `crash-override`, `gibson`, `hack-the-planet`), `matrix/` (`matrix`,
 `matrix-rain`, `red-pill`), `nature/` (`aurora`, `fire`, `sunset`) and
 `retro/` (`amber-crt`, `outrun`, `synthwave`, `vaporwave`), all with dark and

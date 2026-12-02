@@ -1,7 +1,6 @@
 # Gibson: the supercomputer's towers in four neon colours, one per edge,
-# with square corners like an old CRT frame.
-style=square
-corner_fill=on
+# like the colour bars of an old CRT.
+style=round
 width=8.0
 hidpi=on
 inactive_color=0x30ffffff
