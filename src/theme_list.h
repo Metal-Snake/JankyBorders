@@ -1,5 +1,5 @@
 #pragma once
-// The rows of the theme list shown by borders --theme: theme names (which
+// The rows of the theme list shown by borders theme: theme names (which
 // may contain subfolders such as "hacker/gibson") grouped under a heading
 // per folder. Pure functions, so they can be tested without a terminal.
 #include <stdbool.h>

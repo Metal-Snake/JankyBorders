@@ -216,11 +216,11 @@ static inline int config_text_split_checked(char* text,
 // ("key=value" lines). Known keys: CONFIG_KEY_THEME, CONFIG_KEY_FILE_IMPORT.
 #define CONFIG_SETTINGS_FILE "config"
 // The active theme: a name (a file in <config>/borders/themes) or an
-// absolute path. Written by --theme and --file.
+// absolute path. Written by borders theme and --file.
 #define CONFIG_KEY_THEME "theme"
 // What --file does with a file outside the themes folder: keep, copy or move.
 #define CONFIG_KEY_FILE_IMPORT "file_import"
-// Whether the interactive borders --theme list applies the selected theme
+// Whether the interactive borders theme list applies the selected theme
 // at once (on, default) or only after Enter (off).
 #define CONFIG_KEY_THEME_PREVIEW "theme_preview"
 // borders flash: colour, number of blinks, length of one blink in ms.

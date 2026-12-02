@@ -557,11 +557,12 @@ int main(int argc, char** argv) {
   g_settings.ax_focus = ax_check_trust(true);
   g_default_settings = g_settings;
 
-  // borders --file <path> and borders --theme [<name>] load a configuration
+  // borders --file <path> and borders theme [<name>] load a configuration
   // file into the running service (starting it if necessary) and exit.
   // Both accept one of --keep/--copy/--move before or after the file.
   if (argc >= 2 && (strcmp(argv[1], FILE_OPT) == 0
-                    || strcmp(argv[1], THEME_OPT) == 0)) {
+                    || strcmp(argv[1], THEME_OPT) == 0
+                    || strcmp(argv[1], THEME_ALIAS_OPT) == 0)) {
     bool is_file = strcmp(argv[1], FILE_OPT) == 0;
     const char* target = NULL;
     int import_override = -1;
@@ -584,9 +585,9 @@ int main(int argc, char** argv) {
     }
     if (usage_error || (is_file && !target)) {
       fprintf(stderr, "Usage: borders --file <path> [--keep|--copy|--move]\n"
-                      "       borders --theme [<name>|<path> [--keep|--copy|"
+                      "       borders theme [<name>|<path> [--keep|--copy|"
                       "--move]|--clear]\n"
-                      "       borders --theme [--preview|--no-preview]\n");
+                      "       borders theme [--preview|--no-preview]\n");
       return EXIT_FAILURE;
     }
     return is_file ? config_command_file(target, import_override)
@@ -594,7 +595,7 @@ int main(int argc, char** argv) {
                                           preview_mode);
   }
 
-  // Started by --file/--theme: default settings, no bordersrc.
+  // Started by --file/theme: default settings, no bordersrc.
   bool background_server = argc == 2
                            && strcmp(argv[1], BACKGROUND_SERVER_OPT) == 0;
   int option_count = background_server ? 0 : argc - 1;
@@ -627,7 +628,7 @@ int main(int argc, char** argv) {
   g_parse_quiet = false;
 
   // Without options, the appearance comes from the theme set in
-  // <config>/borders/config (borders --theme/--file) or else from the
+  // <config>/borders/config (borders theme/--file) or else from the
   // deprecated bordersrc. It is read here, before the first borders are
   // drawn. Scripts in the old format are converted in memory, never run;
   // at start-up nobody watches, so the file itself is left unchanged.
@@ -639,7 +640,7 @@ int main(int argc, char** argv) {
         && find_config_file(config_path, sizeof(config_path),
                             "borders", "bordersrc")) {
       printf("[!] Borders: bordersrc is deprecated, move it into the themes "
-             "folder and run borders --theme <name> (see man borders)\n");
+             "folder and run borders theme <name> (see man borders)\n");
       use_config = true;
     }
   }

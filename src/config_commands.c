@@ -992,7 +992,7 @@ static bool config_terminal_is_interactive(void) {
          && *terminal && strcmp(terminal, "dumb") != 0;
 }
 
-// borders --theme without a name in a terminal: pick a theme from the list.
+// borders theme without a name in a terminal: pick a theme from the list.
 static int config_pick_theme(const char* themes_directory,
                              const char* settings_file,
                              int preview_mode) {
@@ -1178,7 +1178,7 @@ int config_command_theme(const char* name, int import_override,
                                    sizeof(theme_path))
       || !file_exists(theme_path)) {
     fprintf(stderr,
-            "[!] Borders: unknown theme '%s' (borders --theme lists them)\n",
+            "[!] Borders: unknown theme '%s' (borders theme lists them)\n",
             name);
     return EXIT_FAILURE;
   }

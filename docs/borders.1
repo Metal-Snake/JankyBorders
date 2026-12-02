@@ -17,9 +17,9 @@ JankyBorders \- A window border system for macOS
 .PP
 \fBborders \-\-file\fR \fI<path>\fR [\fI\-\-keep\fR | \fI\-\-copy\fR | \fI\-\-move\fR]
 .PP
-\fBborders \-\-theme\fR [\fI<name>\fR | \fI<path>\fR [\fI\-\-keep\fR | \fI\-\-copy\fR | \fI\-\-move\fR] | \fI\-\-clear\fR]
+\fBborders theme\fR [\fI<name>\fR | \fI<path>\fR [\fI\-\-keep\fR | \fI\-\-copy\fR | \fI\-\-move\fR] | \fI\-\-clear\fR]
 .PP
-\fBborders \-\-theme\fR [\fI\-\-preview\fR | \fI\-\-no\-preview\fR]
+\fBborders theme\fR [\fI\-\-preview\fR | \fI\-\-no\-preview\fR]
 .PP
 \fBborders \-\-screen\-capture\-status\fR
 .PP
@@ -198,7 +198,7 @@ this window server id instead of all windows.\& This only works while an
 instance of \fBborders\fR is running, and only for appearance options
 (process\-wide settings such as filters or \fBreset\fR are rejected).\& Options
 sent later without \fBapply\-to\fR still update such a window as well; \fBreset\fR
-and \fB\-\-theme\fR remove these per\-window settings.\& For example,
+and \fBtheme\fR remove these per\-window settings.\& For example,
 borders apply\-to=1234 active_color=0xffff0000 gives window 1234 a red
 border.\& Tools like yabai can report the window id.\&
 .PP
@@ -211,7 +211,7 @@ same as in \fBblacklist\fR.\& The same options as for the dark and light mode
 can be set.\& A rule for an application comes after the settings for all
 windows and the options of the current mode, and keeps applying when
 those change; \fBapply\-to\fR for a single window comes before it.\& Each
-application keeps one value per option; \fBreset\fR and \fB\-\-theme\fR remove the
+application keeps one value per option; \fBreset\fR and \fBtheme\fR remove the
 rules.\& In files, use [app <name>] sections instead (see CONFIGURATION
 FILES).\&
 .PP
@@ -267,8 +267,9 @@ already contains a file with that name and a different content, nothing
 is copied or moved and borders exits with an error.\&
 .PP
 .RE
-\fB\-\-theme\fR [\fI<name>\fR | \fI<path>\fR [\fI\-\-keep\fR | \fI\-\-copy\fR | \fI\-\-move\fR] | \fI\-\-clear\fR]
+\fBtheme\fR [\fI<name>\fR | \fI<path>\fR [\fI\-\-keep\fR | \fI\-\-copy\fR | \fI\-\-move\fR] | \fI\-\-clear\fR]
 .RS 4
+Must be the first argument; \fB\-\-theme\fR is accepted as the old spelling.\&
 Without an argument in a terminal, shows the themes of the themes folder
 (see FILES) as a list: the arrow keys (or j/k, Page Up/Down, Home/End)
 move the selection, and the selected theme is applied as a preview once
@@ -386,7 +387,7 @@ changes nothing.\&
 What happens to the file, always reported by borders:
 .PP
 .RS 4
-\fB\-\-theme\fR \fI<name>\fR, or \fB\-\-file\fR with \fIkeep\fR: the file is converted in
+\fBtheme\fR \fI<name>\fR, or \fB\-\-file\fR with \fIkeep\fR: the file is converted in
 place, the original script is saved next to it as \fI<file>.\&bak\fR.\& 
 .br
 \fB\-\-file\fR with \fIcopy\fR or \fImove\fR: the converted options are saved in the
@@ -406,7 +407,7 @@ path, otherwise $HOME/.\&config/borders.\&
 .PP
 \fI<config>/themes/\fR
 .RS 4
-Your themes: configuration files for \fB\-\-theme\fR \fI<name>\fR.\& While borders
+Your themes: configuration files for \fBtheme\fR \fI<name>\fR.\& While borders
 runs, the active theme (or the bordersrc in use) is applied again as soon
 as its file is saved, so it can be tuned in an editor; options set later
 on the command line are reset by that.\& Subfolders
@@ -417,7 +418,7 @@ Hidden files and folders and backups (ending in .\&bak) are skipped.\&
 \fI<config>/config\fR
 .RS 4
 Settings of borders itself, one \fIkey=value\fR per line, # for comments.\&
-\fB\-\-theme\fR and \fB\-\-file\fR only change the \fItheme\fR line and keep everything
+\fBtheme\fR and \fB\-\-file\fR only change the \fItheme\fR line and keep everything
 else.\& Unknown lines are reported and ignored.\& Settings:
 .PP
 \fItheme=<name>|<path>\fR 
@@ -432,7 +433,7 @@ keep).\&
 .PP
 \fItheme_preview=on|off\fR 
 .br
-Whether the theme list of \fB\-\-theme\fR previews the selected theme (default:
+Whether the theme list of \fBtheme\fR previews the selected theme (default:
 on).\&
 .PP
 \fIflash_color=<color>\fR 
@@ -453,7 +454,7 @@ Changes to this file take effect at once while borders runs.\&
 \fI<config>/bordersrc\fR
 .RS 4
 Deprecated.\& Used at start\-up only when no theme is set, with a warning.\&
-Move it into the themes folder and select it with \fB\-\-theme\fR.\&
+Move it into the themes folder and select it with \fBtheme\fR.\&
 .PP
 .RE
 .SH NOMENCLATURE

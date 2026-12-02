@@ -6,9 +6,11 @@
 
 // Command line option that loads a configuration file: borders --file <path>
 #define FILE_OPT "--file"
-// Command line option that loads a theme: borders --theme [<name>]
-#define THEME_OPT "--theme"
-// borders --theme --clear: forget the remembered theme, use bordersrc again
+// Command that loads a theme: borders theme [<name>]
+#define THEME_OPT "theme"
+// The old spelling of the theme command, still accepted
+#define THEME_ALIAS_OPT "--theme"
+// borders theme --clear: forget the remembered theme, use bordersrc again
 #define CLEAR_THEME_OPT "--clear"
 // Override the file_import setting for one --file call
 #define FILE_KEEP_OPT "--keep"
@@ -18,7 +20,7 @@
 #define NO_PREVIEW_OPT "--no-preview"
 #define PREVIEW_OPT "--preview"
 // Internal: start the border service with default settings and without
-// reading bordersrc. Used by --file/--theme when no instance is running.
+// reading bordersrc. Used by --file/theme when no instance is running.
 #define BACKGROUND_SERVER_OPT "--background-server"
 
 // Turns an option list into arguments: one per usable line, "dark:" or
@@ -45,7 +47,7 @@ int config_command_file(const char* path, int import_override);
 bool config_file_import_option(const char* argument,
                                enum config_file_import* mode);
 
-// borders --theme [<name>|<absolute path>|--clear]: without an argument,
+// borders theme [<name>|<absolute path>|--clear]: without an argument,
 // shows the themes - in a terminal as an interactive list with a live
 // preview of the selection (preview_mode: 1 on, 0 off, -1 as set by
 // theme_preview in the config file), otherwise as a plain list; with a

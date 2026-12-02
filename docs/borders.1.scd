@@ -10,9 +10,9 @@ JankyBorders - A window border system for macOS
 
 *borders --file* _<path>_ [_--keep_ | _--copy_ | _--move_]
 
-*borders --theme* [_<name>_ | _<path>_ [_--keep_ | _--copy_ | _--move_] | _--clear_]
+*borders theme* [_<name>_ | _<path>_ [_--keep_ | _--copy_ | _--move_] | _--clear_]
 
-*borders --theme* [_--preview_ | _--no-preview_]
+*borders theme* [_--preview_ | _--no-preview_]
 
 *borders --screen-capture-status*
 
@@ -162,7 +162,7 @@ verification boundary.
 	instance of *borders* is running, and only for appearance options
 	(process-wide settings such as filters or *reset* are rejected). Options
 	sent later without *apply-to* still update such a window as well; *reset*
-	and *--theme* remove these per-window settings. For example,
+	and *theme* remove these per-window settings. For example,
 	borders apply-to=1234 active_color=0xffff0000 gives window 1234 a red
 	border. Tools like yabai can report the window id.
 
@@ -173,7 +173,7 @@ verification boundary.
 	can be set. A rule for an application comes after the settings for all
 	windows and the options of the current mode, and keeps applying when
 	those change; *apply-to* for a single window comes before it. Each
-	application keeps one value per option; *reset* and *--theme* remove the
+	application keeps one value per option; *reset* and *theme* remove the
 	rules. In files, use [app <name>] sections instead (see CONFIGURATION
 	FILES).
 
@@ -220,7 +220,8 @@ verification boundary.
 	already contains a file with that name and a different content, nothing
 	is copied or moved and borders exits with an error.
 
-*--theme* [_<name>_ | _<path>_ [_--keep_ | _--copy_ | _--move_] | _--clear_]
+*theme* [_<name>_ | _<path>_ [_--keep_ | _--copy_ | _--move_] | _--clear_]
+	Must be the first argument; *--theme* is accepted as the old spelling.
 	Without an argument in a terminal, shows the themes of the themes folder
 	(see FILES) as a list: the arrow keys (or j/k, Page Up/Down, Home/End)
 	move the selection, and the selected theme is applied as a preview once
@@ -314,7 +315,7 @@ changes nothing.
 
 What happens to the file, always reported by borders:
 
-	*--theme* _<name>_, or *--file* with _keep_: the file is converted in
+	*theme* _<name>_, or *--file* with _keep_: the file is converted in
 	place, the original script is saved next to it as _<file>.bak_. ++
 	*--file* with _copy_ or _move_: the converted options are saved in the
 	themes folder, the original script is left unchanged where it is. ++
@@ -330,7 +331,7 @@ changed. Backups (files ending in .bak) are not listed as themes.
 path, otherwise $HOME/.config/borders.
 
 _<config>/themes/_
-	Your themes: configuration files for *--theme* _<name>_. While borders
+	Your themes: configuration files for *theme* _<name>_. While borders
 	runs, the active theme (or the bordersrc in use) is applied again as soon
 	as its file is saved, so it can be tuned in an editor; options set later
 	on the command line are reset by that. Subfolders
@@ -339,7 +340,7 @@ _<config>/themes/_
 
 _<config>/config_
 	Settings of borders itself, one _key=value_ per line, # for comments.
-	*--theme* and *--file* only change the _theme_ line and keep everything
+	*theme* and *--file* only change the _theme_ line and keep everything
 	else. Unknown lines are reported and ignored. Settings:
 
 	_theme=<name>|<path>_ ++
@@ -351,7 +352,7 @@ _<config>/config_
 	keep).
 
 	_theme_preview=on|off_ ++
-	Whether the theme list of *--theme* previews the selected theme (default:
+	Whether the theme list of *theme* previews the selected theme (default:
 	on).
 
 	_flash_color=<color>_ ++
@@ -367,7 +368,7 @@ _<config>/config_
 
 _<config>/bordersrc_
 	Deprecated. Used at start-up only when no theme is set, with a warning.
-	Move it into the themes folder and select it with *--theme*.
+	Move it into the themes folder and select it with *theme*.
 
 # NOMENCLATURE
 

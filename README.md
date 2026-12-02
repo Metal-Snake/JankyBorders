@@ -120,7 +120,7 @@ width=12.0
 On the command line: `borders app:Terminal:active_color=0xffff3b30`.
 Shell scripts in the upstream format (files that call `borders` themselves)
 are never run. borders converts them into option lists instead: in place
-with the original kept as `<file>.bak` (`--theme`, or `--file` with `keep`),
+with the original kept as `<file>.bak` (`borders theme`, or `--file` with `keep`),
 or into the themes folder with the original left untouched (`--file` with
 `copy` or `move`). It always prints what it did. Scripts that need a shell,
 e.g. with variables or `if`, cannot be converted; borders names the line and
@@ -139,28 +139,29 @@ mkdir -p ~/.config/borders/themes
 cp -R themes/* ~/.config/borders/themes/
 ```
 
-In a terminal, `borders --theme` shows the themes as a list: move with the
+In a terminal, `borders theme` shows the themes as a list: move with the
 arrow keys, and the selected theme is shown at once without being remembered.
 Enter keeps it, Esc goes back. `--no-preview` (or `theme_preview=off` in the
 config file) applies a theme only on Enter. A theme in a subfolder is named
-with its folder, e.g. `borders --theme hacker/gibson`.
+with its folder, e.g. `borders theme hacker/gibson`.
 
 While borders runs, saving the active theme file applies it again at once, so
-colours can be tuned in an editor without running `borders --theme` each time.
+colours can be tuned in an editor without running `borders theme` each time.
 
 Put configuration files into `$HOME/.config/borders/themes` (or
 `$XDG_CONFIG_HOME/borders/themes`) and switch between them at any time:
 ```bash
-borders --theme           # pick a theme from a list, with a live preview
-borders --theme neon      # reset to the defaults and apply the theme "neon"
+borders theme            # pick a theme from a list, with a live preview
+borders theme neon       # reset to the defaults and apply the theme "neon"
 borders --file ~/x.conf   # the same for any file
 borders --file ~/x.conf --copy   # ... and copy it into the themes folder
-borders --theme --clear   # remove the theme setting
+borders theme --clear    # remove the theme setting
 ```
 The choice is stored as `theme=<name>` (or an absolute path for `--file`) in
 `$HOME/.config/borders/config`, the settings file of borders itself, and used
 whenever `borders` starts without options. If no instance is running,
-`--theme` and `--file` start one in the background.
+`borders theme` and `borders --file` start one in the background.
+`borders --theme` still works as the old spelling of `borders theme`.
 
 A file given to `--file` that is not in the themes folder is kept where it is
 by default. Set `file_import=copy` or `file_import=move` in the config file to
@@ -172,7 +173,7 @@ what it did, for example
 `bordersrc` from upstream JankyBorders (`$HOME/.config/borders/bordersrc`,
 `$XDG_CONFIG_HOME/borders/bordersrc` or `$HOME/.bordersrc`) is deprecated. It
 is still used, with a warning, when no theme is set; move it into the themes
-folder and select it with `borders --theme <name>`.
+folder and select it with `borders theme <name>`.
 
 #### Adapting the focused border to window-edge colors
 

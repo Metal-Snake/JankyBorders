@@ -22,7 +22,7 @@ listed in the upstream project.
   applications, on top of the settings for all windows and the current mode.
 - Live reload: while borders runs, the active theme is applied again as soon as its file
   is saved (also when an editor saves by replacing the file).
-- Interactive theme list: in a terminal, `borders --theme` shows the themes as a list to
+- Interactive theme list: in a terminal, `borders theme` shows the themes as a list to
   move through with the arrow keys, with a live preview of the selected theme; Enter
   keeps it, Esc restores the previous one. `--no-preview` or `theme_preview=off` turn the
   preview off.
@@ -42,6 +42,11 @@ listed in the upstream project.
 - Example themes in the `themes` folder, inspired by Hackers and The Matrix:
   `hacker/acid-burn`, `hacker/crash-override`, `hacker/gibson`, `hacker/hack-the-planet`,
   `matrix/matrix`, `matrix/matrix-rain`, `matrix/red-pill`, `retro/amber-crt`, plus `neon`.
+
+### Changed
+
+- `borders theme` replaces `borders --theme`, like other commands such as `flash` and
+  `reset`; `--theme` keeps working as the old spelling.
 
 ## [2.0.0] - 2026-11-28
 
