@@ -1,5 +1,6 @@
 #pragma once
 #include <stdbool.h>
+#include <mach/mach.h>
 #include "border.h"
 #include "config_file.h"
 #include "windows.h"
@@ -33,6 +34,10 @@ int config_collect_options(const char* path,
                            const char* text,
                            char*** arguments);
 void config_free_options(char** arguments, int count);
+
+// Sends a command (options) to the running service, with this program's
+// version in front (see service_restart.h).
+bool config_send_command(mach_port_t port, int count, char** arguments);
 
 // borders --file <path>: resets the running instance to the defaults,
 // applies the file (starting the service in the background if needed) and

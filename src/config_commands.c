@@ -1,3 +1,5 @@
+#include "service_restart.h"
+#include "version.h"
 #include "config_commands.h"
 #include "config_file.h"
 #include "config_convert.h"
@@ -210,15 +212,33 @@ static int config_count_lines(const char* text) {
   return count;
 }
 
-static bool config_send(mach_port_t port, int count, char** arguments) {
-  void* message = NULL;
-  uint32_t length = 0;
-  if (!mach_encode_arguments(count, arguments, &message, &length)) {
+bool config_send_command(mach_port_t port, int count, char** arguments) {
+  // The version goes first, so a service still running an older program
+  // can replace itself with the updated one (see service_restart.h).
+  char version_argument[64];
+  char** with_version = calloc((size_t)count + 1, sizeof(char*));
+  if (!with_version
+      || !client_version_argument(BORDERS_VERSION, version_argument,
+                                  sizeof(version_argument))) {
+    free(with_version);
     return false;
   }
+  with_version[0] = version_argument;
+  for (int i = 0; i < count; ++i) with_version[i + 1] = arguments[i];
+
+  void* message = NULL;
+  uint32_t length = 0;
+  bool encoded = mach_encode_arguments(count + 1, with_version, &message,
+                                       &length);
+  free(with_version);
+  if (!encoded) return false;
   bool sent = mach_send_message(port, message, length);
   free(message);
   return sent;
+}
+
+static bool config_send(mach_port_t port, int count, char** arguments) {
+  return config_send_command(port, count, arguments);
 }
 
 // Returns the command port of the running border service. When none is

@@ -58,6 +58,8 @@ test: | bin
 	./bin/adaptive_lifecycle_test
 	clang -std=c99 -Wall -Wextra -Werror -O0 -g tests/mission_control_test.c -o bin/mission_control_test
 	./bin/mission_control_test
+	clang -std=c99 -Wall -Wextra -Werror -O0 -g tests/service_restart_test.c -o bin/service_restart_test
+	./bin/service_restart_test
 
 test-sanitize: | bin
 	clang -std=c99 -Wall -Wextra -O1 -g $(SANITIZER_FLAGS) -Isrc -DADAPTIVE_COLOR_ENABLED=1 $(SAFETY_TEST_FILES) -o bin/safety_tests_sanitize $(LIBS)

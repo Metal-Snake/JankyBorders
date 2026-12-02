@@ -12,6 +12,13 @@ listed in the upstream project.
 
 ## [Unreleased]
 
+### Added
+
+- A running border service replaces itself with the updated program as soon as a newer
+  `borders` command reaches it, e.g. after `brew upgrade` when borders was started from a
+  `yabairc`; it then applies the theme (or its startup options) and the command. The
+  Homebrew formula also restarts the `jankyborders` service after an upgrade.
+
 ## [2.1.0] - 2026-12-02
 
 ### Added

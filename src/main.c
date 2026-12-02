@@ -17,8 +17,15 @@
 #include "mode_options.h"
 #include "app_rules.h"
 #include "file_watch.h"
+#include "service_restart.h"
+#include "version.h"
 #include <stdio.h>
 #include <dlfcn.h>
+#include <mach-o/dyld.h>
+#include <spawn.h>
+#include <sys/wait.h>
+
+extern char** environ;
 
 #define VERSION_OPT_LONG "--version"
 #define VERSION_OPT_SHRT "-v"
@@ -29,10 +36,6 @@
 #define SCREEN_CAPTURE_STATUS_OPT "--screen-capture-status"
 #define SCREEN_CAPTURE_REQUEST_OPT "--request-screen-capture"
 
-#define MAJOR 2
-#define MINOR 1
-#define PATCH 0
-
 // Resolved via dlsym because of availability
 CFArrayRef (* JBSLSWindowIteratorGetCornerRadii)(CFTypeRef) = NULL;
 
@@ -41,6 +44,15 @@ mach_port_t g_server_port;
 struct table g_windows;
 struct mach_server g_mach_server;
 bool g_mission_control_active = false;
+
+// For replacing the service with an updated program (see service_restart.h):
+// the program path as started (symlinks not resolved, so it names the
+// updated program after an update), the startup options, and whether a
+// theme or file replaced them since ("reset" was applied).
+static char g_executable_path[PATH_MAX];
+static int g_startup_option_count = 0;
+static char** g_startup_options = NULL;
+static bool g_startup_options_replaced = false;
 struct settings g_settings = { .enabled = true,
                                .active_window = { .stype = COLOR_STYLE_SOLID,
                                                   .colors = { 0xffe1e3e4,
@@ -235,11 +247,90 @@ static void appearance_changed(void) {
 
 static void apply_arguments(int argument_count, char** arguments);
 
+// The version that borders --version of path prints, e.g. "borders-v2.1.0".
+static bool executable_version(const char* path, char* version, size_t size) {
+  int output[2];
+  if (pipe(output) != 0) return false;
+  posix_spawn_file_actions_t actions;
+  posix_spawn_file_actions_init(&actions);
+  posix_spawn_file_actions_adddup2(&actions, output[1], STDOUT_FILENO);
+  posix_spawn_file_actions_addclose(&actions, output[0]);
+  char* arguments[] = { (char*)path, VERSION_OPT_LONG, NULL };
+  pid_t pid = 0;
+  int result = posix_spawn(&pid, path, &actions, NULL, arguments, environ);
+  posix_spawn_file_actions_destroy(&actions);
+  close(output[1]);
+  if (result != 0) {
+    close(output[0]);
+    return false;
+  }
+
+  ssize_t length = read(output[0], version, size - 1);
+  close(output[0]);
+  int status = 0;
+  waitpid(pid, &status, 0);
+  if (length <= 0 || !WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+    return false;
+  }
+  version[length] = '\0';
+  version[strcspn(version, "\r\n")] = '\0';
+  return true;
+}
+
+// A command of another version arrived. When the program file of this
+// service now holds another version (it was updated while running), the
+// service replaces itself with it and passes the command on; the new
+// program starts with the theme, or the startup options when no theme was
+// loaded since, and then applies the command. Returns only when nothing was
+// replaced.
+static void service_restart_if_updated(const char* client_version,
+                                       int pending_count,
+                                       char** pending) {
+  char file_version[64];
+  if (!g_executable_path[0]
+      || !executable_version(g_executable_path, file_version,
+                             sizeof(file_version))) {
+    return;
+  }
+  if (strcmp(file_version, BORDERS_VERSION_OUTPUT) == 0) {
+    printf("[?] Borders: a borders %s command was sent to this service "
+           "(version %s); its program file is unchanged\n", client_version,
+           BORDERS_VERSION);
+    return;
+  }
+
+  bool replay_startup = !g_startup_options_replaced;
+  char** arguments = service_restart_arguments(
+      g_executable_path,
+      replay_startup ? g_startup_option_count : 0,
+      g_startup_options,
+      pending_count,
+      pending);
+  if (!arguments) return;
+  printf("[!] Borders: %s was updated to %s, restarting it\n",
+         BORDERS_VERSION_OUTPUT, file_version);
+  fflush(stdout);
+  fflush(stderr);
+  execv(g_executable_path, arguments);
+  printf("[!] Borders: could not restart %s: %s\n", g_executable_path,
+         strerror(errno));
+  free(arguments);
+}
+
 static void message_handler(void* data, uint32_t len) {
   char** arguments = NULL;
   int argument_count = 0;
   if (!mach_decode_arguments(data, len, &arguments, &argument_count)) return;
-  apply_arguments(argument_count, arguments);
+  char client_version[32] = "";
+  int skip = client_version_take(argument_count, arguments, client_version,
+                                 sizeof(client_version));
+  if (skip && strcmp(client_version, BORDERS_VERSION) != 0) {
+    service_restart_if_updated(client_version, argument_count - skip,
+                               arguments + skip);
+  }
+  if (argument_count > skip) {
+    apply_arguments(argument_count - skip, arguments + skip);
+  }
   free(arguments);
 }
 
@@ -274,6 +365,9 @@ static void apply_arguments(int argument_count, char** arguments) {
   struct settings settings;
   update_mask = settings_apply_global(argument_count, arguments, &reset,
                                       &settings);
+  // A theme or file replaced the startup options; a restart after an
+  // update loads the remembered theme instead of them.
+  if (reset) g_startup_options_replaced = true;
   int first_option = 0;
   for (int i = 0; i < argument_count; ++i) {
     if (strcmp(arguments[i], "reset") == 0) first_option = i + 1;
@@ -477,18 +571,7 @@ static int screen_capture_command(const char* option) {
 }
 
 static bool send_args_to_server(mach_port_t port, int argc, char** argv) {
-  void* message = NULL;
-  uint32_t message_length = 0;
-  if (!mach_encode_arguments(argc - 1,
-                             argv + 1,
-                             &message,
-                             &message_length)) {
-    return false;
-  }
-
-  bool sent = mach_send_message(port, message, message_length);
-  free(message);
-  return sent;
+  return config_send_command(port, argc - 1, argv + 1);
 }
 
 static void event_callback(CFMachPortRef port, void* message, CFIndex size, void* context) {
@@ -525,8 +608,32 @@ int main(int argc, char** argv) {
 
   if (argc > 1 && ((strcmp(argv[1], VERSION_OPT_LONG) == 0)
                    || (strcmp(argv[1], VERSION_OPT_SHRT) == 0))) {
-    fprintf(stdout, "borders-v%d.%d.%d\n", MAJOR, MINOR, PATCH);
+    fprintf(stdout, "%s\n", BORDERS_VERSION_OUTPUT);
     exit(EXIT_SUCCESS);
+  }
+
+  // A service that replaced itself with an updated program (see
+  // service_restart.h): start as before with the startup options, then
+  // apply the command that triggered the restart.
+  bool restarted = false;
+  int pending_count = 0;
+  char** pending = NULL;
+  char** restart_argv = NULL;
+  if (argc > 1 && strcmp(argv[1], RESTARTED_OPT) == 0) {
+    int startup_count = 0;
+    char** startup = NULL;
+    if (!service_restart_split(argc - 1, argv + 1, &startup_count, &startup,
+                               &pending_count, &pending)) {
+      fprintf(stderr, "[!] Borders: invalid restart arguments\n");
+      return EXIT_FAILURE;
+    }
+    restart_argv = calloc((size_t)startup_count + 2, sizeof(char*));
+    if (!restart_argv) return EXIT_FAILURE;
+    restart_argv[0] = argv[0];
+    for (int i = 0; i < startup_count; ++i) restart_argv[i + 1] = startup[i];
+    argc = startup_count + 1;
+    argv = restart_argv;
+    restarted = true;
   }
 
   if (argc > 1 && ((strcmp(argv[1], HELP_OPT_LONG) == 0)
@@ -607,7 +714,10 @@ int main(int argc, char** argv) {
   struct settings validation_settings = g_settings;
   uint32_t update_mask = parse_settings(&validation_settings, option_count,
                                         argv + 1);
-  mach_port_t server_port = mach_get_bs_port(BS_NAME);
+  // A restarted service is the instance itself; its old command port may
+  // still be registered for a moment.
+  mach_port_t server_port = restarted ? MACH_PORT_NULL
+                                      : mach_get_bs_port(BS_NAME);
   if (server_port && background_server) {
     mach_port_deallocate(mach_task_self(), server_port);
     return EXIT_SUCCESS;
@@ -621,7 +731,26 @@ int main(int argc, char** argv) {
           " provide them as arguments.\n");
   }
 
-  // This process is the border service from here on.
+  // This process is the border service from here on. Remember how it was
+  // started, so it can replace itself after an update.
+  uint32_t executable_size = sizeof(g_executable_path);
+  if (_NSGetExecutablePath(g_executable_path, &executable_size) == 0
+      && g_executable_path[0] != '/') {
+    // Made absolute without resolving symlinks: after an update, a symlink
+    // such as Homebrew's opt/jankyborders/bin/borders names the new program.
+    char relative[PATH_MAX];
+    char directory[PATH_MAX];
+    snprintf(relative, sizeof(relative), "%s", g_executable_path);
+    if (!getcwd(directory, sizeof(directory))
+        || snprintf(g_executable_path, sizeof(g_executable_path), "%s/%s",
+                    directory, relative) >= (int)sizeof(g_executable_path)) {
+      g_executable_path[0] = '\0';
+    }
+  } else if (executable_size > sizeof(g_executable_path)) {
+    g_executable_path[0] = '\0';
+  }
+  g_startup_option_count = option_count;
+  g_startup_options = argv + 1;
   g_appearance_mode = appearance_is_dark() ? APPEARANCE_MODE_DARK
                                            : APPEARANCE_MODE_LIGHT;
   g_base_settings = g_settings;
@@ -725,8 +854,20 @@ int main(int argc, char** argv) {
   windows_add_existing_windows(&g_windows);
   events_schedule_space_refresh();
 
-  if (!mach_server_begin(&g_mach_server, message_handler)) {
+  // After a restart the old registration of the command port may take a
+  // moment to disappear.
+  bool server_started = mach_server_begin(&g_mach_server, message_handler);
+  for (int attempt = 0; restarted && !server_started && attempt < 40;
+       ++attempt) {
+    usleep(50000);
+    server_started = mach_server_begin(&g_mach_server, message_handler);
+  }
+  if (!server_started) {
     error("[!] Borders: Failed to start command server\n");
+  }
+  if (restarted) {
+    printf("[!] Borders: running %s\n", BORDERS_VERSION_OUTPUT);
+    if (pending_count > 0) apply_arguments(pending_count, pending);
   }
   appearance_observe(appearance_changed);
   reload_watch_start();
