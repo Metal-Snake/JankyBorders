@@ -24,7 +24,8 @@
   left in a normal state). Apply only after the selection rests for ~100 ms, so holding
   an arrow key does not apply every theme. `--no-preview` (or `theme_preview=off` in the
   config file) applies only on Enter. Outside a terminal (pipe, script) it stays the
-  plain list. Probably with ncurses, which is part of macOS.
+  plain list. Decided: build it with ncurses (part of macOS, link with `-lncurses`, no
+  extra dependency); it handles arrow keys, restoring the terminal, scrolling and resizing.
 - [ ] **Theme subfolders**: `themes/hacker/gibson` is the theme `hacker/gibson` (also in
   `theme=` of the config file); the list is grouped by folder; `..`, hidden folders and
   `.bak` files stay excluded. Sort the example themes into folders.
