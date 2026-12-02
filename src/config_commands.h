@@ -6,6 +6,8 @@
 
 // Command line option that loads a configuration file: borders --file <path>
 #define FILE_OPT "--file"
+// Short form of --file, as in kubectl -f or make -f
+#define FILE_SHORT_OPT "-f"
 // Command that loads a theme: borders theme [<name>]
 #define THEME_OPT "theme"
 // The old spelling of the theme command, still accepted

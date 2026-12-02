@@ -14,6 +14,7 @@ listed in the upstream project.
 
 ### Added
 
+- `-f` as short form of `--file`, e.g. `borders -f ~/x.conf`.
 - `borders flash` lets the focused border blink, e.g. `make && borders flash`;
   `borders flash=<color>` uses another colour once. `flash_color`, `flash_count` and
   `flash_blink_ms` in the config file set the defaults (white, 3 blinks of 300 ms).

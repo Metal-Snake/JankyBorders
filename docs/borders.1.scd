@@ -8,7 +8,7 @@ JankyBorders - A window border system for macOS
 
 *borders [options]*
 
-*borders --file* _<path>_ [_--keep_ | _--copy_ | _--move_]
+*borders* *-f*|*--file* _<path>_ [_--keep_ | _--copy_ | _--move_]
 
 *borders theme* [_<name>_ | _<path>_ [_--keep_ | _--copy_ | _--move_] | _--clear_]
 
@@ -203,7 +203,7 @@ verification boundary.
 	*apply-to*. For example, borders reset
 	width=3.0 leaves a border with the default colors and a width of 3.0.
 
-*--file* _<path>_ [_--keep_ | _--copy_ | _--move_]
+*-f*, *--file* _<path>_ [_--keep_ | _--copy_ | _--move_]
 	Loads a configuration file (see CONFIGURATION FILES) into the running
 	instance: all options are reset to their defaults and the file is applied.
 	Invalid lines are reported with the file name and line number and are

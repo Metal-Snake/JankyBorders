@@ -561,9 +561,11 @@ int main(int argc, char** argv) {
   // file into the running service (starting it if necessary) and exit.
   // Both accept one of --keep/--copy/--move before or after the file.
   if (argc >= 2 && (strcmp(argv[1], FILE_OPT) == 0
+                    || strcmp(argv[1], FILE_SHORT_OPT) == 0
                     || strcmp(argv[1], THEME_OPT) == 0
                     || strcmp(argv[1], THEME_ALIAS_OPT) == 0)) {
-    bool is_file = strcmp(argv[1], FILE_OPT) == 0;
+    bool is_file = strcmp(argv[1], FILE_OPT) == 0
+                   || strcmp(argv[1], FILE_SHORT_OPT) == 0;
     const char* target = NULL;
     int import_override = -1;
     int preview_mode = -1;
@@ -584,7 +586,7 @@ int main(int argc, char** argv) {
       }
     }
     if (usage_error || (is_file && !target)) {
-      fprintf(stderr, "Usage: borders --file <path> [--keep|--copy|--move]\n"
+      fprintf(stderr, "Usage: borders -f|--file <path> [--keep|--copy|--move]\n"
                       "       borders theme [<name>|<path> [--keep|--copy|"
                       "--move]|--clear]\n"
                       "       borders theme [--preview|--no-preview]\n");

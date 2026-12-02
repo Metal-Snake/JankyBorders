@@ -153,7 +153,7 @@ Put configuration files into `$HOME/.config/borders/themes` (or
 ```bash
 borders theme            # pick a theme from a list, with a live preview
 borders theme neon       # reset to the defaults and apply the theme "neon"
-borders --file ~/x.conf   # the same for any file
+borders --file ~/x.conf   # the same for any file (short: -f)
 borders --file ~/x.conf --copy   # ... and copy it into the themes folder
 borders theme --clear    # remove the theme setting
 ```
