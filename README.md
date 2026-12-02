@@ -117,19 +117,26 @@ e.g. with variables or `if`, cannot be converted; borders names the line and
 changes nothing.
 
 #### Themes
-The `themes` folder of this repository has ready-made themes, among them
-`neon`, `matrix`, `matrix-rain`, `red-pill`, `hack-the-planet`, `acid-burn`,
-`crash-override`, `gibson` and `amber-crt` (all with dark and light mode
-variants). Copy the ones you like:
+The `themes` folder of this repository has ready-made themes, sorted into
+subfolders: `neon`, `hacker/` (`acid-burn`, `crash-override`, `gibson`,
+`hack-the-planet`), `matrix/` (`matrix`, `matrix-rain`, `red-pill`) and
+`retro/` (`amber-crt`), all with dark and light mode variants. Copy the ones
+you like:
 ```bash
 mkdir -p ~/.config/borders/themes
-cp themes/* ~/.config/borders/themes/
+cp -R themes/* ~/.config/borders/themes/
 ```
+
+In a terminal, `borders --theme` shows the themes as a list: move with the
+arrow keys, and the selected theme is shown at once without being remembered.
+Enter keeps it, Esc goes back. `--no-preview` (or `theme_preview=off` in the
+config file) applies a theme only on Enter. A theme in a subfolder is named
+with its folder, e.g. `borders --theme hacker/gibson`.
 
 Put configuration files into `$HOME/.config/borders/themes` (or
 `$XDG_CONFIG_HOME/borders/themes`) and switch between them at any time:
 ```bash
-borders --theme           # list the themes, * marks the current one
+borders --theme           # pick a theme from a list, with a live preview
 borders --theme neon      # reset to the defaults and apply the theme "neon"
 borders --file ~/x.conf   # the same for any file
 borders --file ~/x.conf --copy   # ... and copy it into the themes folder

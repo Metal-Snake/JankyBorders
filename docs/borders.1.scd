@@ -12,6 +12,8 @@ JankyBorders - A window border system for macOS
 
 *borders --theme* [_<name>_ | _<path>_ [_--keep_ | _--copy_ | _--move_] | _--clear_]
 
+*borders --theme* [_--preview_ | _--no-preview_]
+
 *borders --screen-capture-status*
 
 *borders --request-screen-capture*
@@ -199,11 +201,21 @@ verification boundary.
 	is copied or moved and borders exits with an error.
 
 *--theme* [_<name>_ | _<path>_ [_--keep_ | _--copy_ | _--move_] | _--clear_]
-	Without an argument, lists the themes in the themes folder (see FILES)
-	and marks the current one. With a name, loads that theme like *--file*
-	and sets it as theme in <config>/config. An absolute path works like
-	*--file*. _--clear_ removes the theme setting and loads the deprecated
-	bordersrc again, or the defaults when there is none.
+	Without an argument in a terminal, shows the themes of the themes folder
+	(see FILES) as a list: the arrow keys (or j/k, Page Up/Down, Home/End)
+	move the selection, and the selected theme is applied as a preview once
+	the selection rests for a moment, without remembering it. Enter applies
+	and remembers the selected theme; Esc, q or Ctrl+C restores the
+	remembered one. _--no-preview_ (or _theme_preview=off_ in <config>/config)
+	applies a theme only on Enter, _--preview_ turns the preview on for one
+	call. Outside a terminal (e.g. in a pipe) the themes are printed as a
+	plain list.
+
+	With a name, loads that theme like *--file* and sets it as theme in
+	<config>/config. Themes in subfolders of the themes folder are named with
+	their folder, e.g. _hacker/gibson_. An absolute path works like *--file*.
+	_--clear_ removes the theme setting and loads the deprecated bordersrc
+	again, or the defaults when there is none.
 
 *--screen-capture-status*
 	Prints whether screen-recording permission is granted. This utility exits
@@ -291,7 +303,9 @@ changed. Backups (files ending in .bak) are not listed as themes.
 path, otherwise $HOME/.config/borders.
 
 _<config>/themes/_
-	Your themes: configuration files for *--theme* _<name>_.
+	Your themes: configuration files for *--theme* _<name>_. Subfolders
+	group them; a theme in _themes/hacker/gibson_ is called _hacker/gibson_.
+	Hidden files and folders and backups (ending in .bak) are skipped.
 
 _<config>/config_
 	Settings of borders itself, one _key=value_ per line, # for comments.
@@ -305,6 +319,10 @@ _<config>/config_
 	_file_import=keep|copy|move_ ++
 	What *--file* does with a file outside the themes folder (default:
 	keep).
+
+	_theme_preview=on|off_ ++
+	Whether the theme list of *--theme* previews the selected theme (default:
+	on).
 
 _<config>/bordersrc_
 	Deprecated. Used at start-up only when no theme is set, with a warning.

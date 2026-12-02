@@ -66,9 +66,11 @@ static void test_theme_reference(void) {
   // Names must stay inside the themes folder.
   assert(!config_theme_reference_is_valid(""));
   assert(!config_theme_reference_is_valid("../bordersrc"));
-  assert(!config_theme_reference_is_valid("sub/theme"));
+  assert(config_theme_reference_is_valid("sub/theme"));  // subfolders
   assert(!config_theme_reference_is_valid(".hidden"));
-  assert(!config_theme_reference_path("a/b", "/themes", path, sizeof(path)));
+  assert(config_theme_reference_path("a/b", "/themes", path, sizeof(path)));
+  assert(strcmp(path, "/themes/a/b") == 0);
+  assert(!config_theme_reference_path("a/../b", "/themes", path, sizeof(path)));
 
   // Too long for the buffer
   char small[8];

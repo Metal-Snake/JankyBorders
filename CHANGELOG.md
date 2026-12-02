@@ -14,11 +14,18 @@ listed in the upstream project.
 
 ### Added
 
+- Interactive theme list: in a terminal, `borders --theme` shows the themes as a list to
+  move through with the arrow keys, with a live preview of the selected theme; Enter
+  keeps it, Esc restores the previous one. `--no-preview` or `theme_preview=off` turn the
+  preview off.
+- Theme subfolders: a theme in `themes/hacker/gibson` is called `hacker/gibson`, and the
+  list groups themes by folder. The example themes are sorted into `hacker/`,
+  `matrix/` and `retro/`.
 - Vertical and horizontal gradients: `gradient(top=...,bottom=...)` and
   `gradient(left=...,right=...)`, also inside `glow(...)`.
-- Example themes in the `themes` folder, inspired by Hackers and The Matrix: `matrix`,
-  `matrix-rain`, `red-pill`, `hack-the-planet`, `acid-burn`, `crash-override`, `gibson`,
-  `amber-crt`, plus `neon`.
+- Example themes in the `themes` folder, inspired by Hackers and The Matrix:
+  `hacker/acid-burn`, `hacker/crash-override`, `hacker/gibson`, `hacker/hack-the-planet`,
+  `matrix/matrix`, `matrix/matrix-rain`, `matrix/red-pill`, `retro/amber-crt`, plus `neon`.
 
 ## [2.0.0] - 2026-11-28
 

@@ -446,12 +446,17 @@ int main(int argc, char** argv) {
     bool is_file = strcmp(argv[1], FILE_OPT) == 0;
     const char* target = NULL;
     int import_override = -1;
+    int preview_mode = -1;
     bool usage_error = argc > 4;
     for (int i = 2; i < argc && !usage_error; ++i) {
       enum config_file_import mode;
       if (config_file_import_option(argv[i], &mode)) {
         usage_error = import_override >= 0;
         import_override = (int)mode;
+      } else if (!is_file && (strcmp(argv[i], NO_PREVIEW_OPT) == 0
+                              || strcmp(argv[i], PREVIEW_OPT) == 0)) {
+        usage_error = preview_mode >= 0;
+        preview_mode = strcmp(argv[i], PREVIEW_OPT) == 0 ? 1 : 0;
       } else if (!target) {
         target = argv[i];
       } else {
@@ -461,11 +466,13 @@ int main(int argc, char** argv) {
     if (usage_error || (is_file && !target)) {
       fprintf(stderr, "Usage: borders --file <path> [--keep|--copy|--move]\n"
                       "       borders --theme [<name>|<path> [--keep|--copy|"
-                      "--move]|--clear]\n");
+                      "--move]|--clear]\n"
+                      "       borders --theme [--preview|--no-preview]\n");
       return EXIT_FAILURE;
     }
     return is_file ? config_command_file(target, import_override)
-                   : config_command_theme(target, import_override);
+                   : config_command_theme(target, import_override,
+                                          preview_mode);
   }
 
   // Started by --file/--theme: default settings, no bordersrc.

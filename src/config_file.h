@@ -201,6 +201,9 @@ static inline int config_text_split_checked(char* text,
 #define CONFIG_KEY_THEME "theme"
 // What --file does with a file outside the themes folder: keep, copy or move.
 #define CONFIG_KEY_FILE_IMPORT "file_import"
+// Whether the interactive borders --theme list applies the selected theme
+// at once (on, default) or only after Enter (off).
+#define CONFIG_KEY_THEME_PREVIEW "theme_preview"
 
 enum config_file_import {
   CONFIG_FILE_IMPORT_KEEP,  // use the file where it is (default)
@@ -211,7 +214,8 @@ enum config_file_import {
 // True for keys that the settings file may contain.
 static inline bool config_setting_key_is_known(const char* key,
                                                size_t key_length) {
-  const char* known[] = { CONFIG_KEY_THEME, CONFIG_KEY_FILE_IMPORT };
+  const char* known[] = { CONFIG_KEY_THEME, CONFIG_KEY_FILE_IMPORT,
+                          CONFIG_KEY_THEME_PREVIEW };
   for (size_t i = 0; i < sizeof(known) / sizeof(known[0]); ++i) {
     if (key_length == strlen(known[i])
         && strncmp(key, known[i], key_length) == 0) {
@@ -287,7 +291,8 @@ static inline char* config_text_set_value(const char* text,
   if (!text) text = "";
   size_t key_length = strlen(key);
   size_t new_line_length = value ? key_length + 1 + strlen(value) + 1 : 0;
-  char* result = malloc(strlen(text) + new_line_length + 2);
+  size_t capacity = strlen(text) + new_line_length + 2;
+  char* result = malloc(capacity);
   if (!result) return NULL;
 
   char* output = result;
@@ -306,7 +311,8 @@ static inline char* config_text_set_value(const char* text,
     if (is_key) {
       // Replace the first occurrence, drop any further ones.
       if (value && !written) {
-        output += sprintf(output, "%s=%s\n", key, value);
+        output += snprintf(output, capacity - (size_t)(output - result),
+                           "%s=%s\n", key, value);
         written = true;
       }
     } else {
@@ -317,19 +323,32 @@ static inline char* config_text_set_value(const char* text,
     }
     line = next;
   }
-  if (value && !written) output += sprintf(output, "%s=%s\n", key, value);
+  if (value && !written) {
+    output += snprintf(output, capacity - (size_t)(output - result),
+                       "%s=%s\n", key, value);
+  }
   *output = '\0';
   return result;
 }
 
 // A theme reference is valid as a name (no '/', not starting with '.') or as
 // an absolute path.
+// A theme name may contain subfolders of the themes folder ("hacker/gibson");
+// no part may be empty or start with '.', so it cannot leave the folder.
 static inline bool config_theme_reference_is_valid(const char* reference) {
   if (!reference || !*reference) return false;
   // Stored as one line in the settings file.
   if (strpbrk(reference, "\r\n")) return false;
   if (reference[0] == '/') return true;
-  return reference[0] != '.' && !strchr(reference, '/');
+
+  const char* part = reference;
+  while (true) {
+    const char* slash = strchr(part, '/');
+    size_t length = slash ? (size_t)(slash - part) : strlen(part);
+    if (length == 0 || part[0] == '.') return false;
+    if (!slash) return true;
+    part = slash + 1;
+  }
 }
 
 // Turns a theme reference into the path of its file: an absolute path is

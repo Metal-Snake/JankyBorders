@@ -13,6 +13,9 @@
 #define FILE_KEEP_OPT "--keep"
 #define FILE_COPY_OPT "--copy"
 #define FILE_MOVE_OPT "--move"
+// The interactive theme list without (or with) the live preview
+#define NO_PREVIEW_OPT "--no-preview"
+#define PREVIEW_OPT "--preview"
 // Internal: start the border service with default settings and without
 // reading bordersrc. Used by --file/--theme when no instance is running.
 #define BACKGROUND_SERVER_OPT "--background-server"
@@ -42,11 +45,15 @@ bool config_file_import_option(const char* argument,
                                enum config_file_import* mode);
 
 // borders --theme [<name>|<absolute path>|--clear]: without an argument,
-// lists the themes in <config>/borders/themes; with a name, loads that theme
-// like --file and sets it as theme in <config>/borders/config; with an
-// absolute path, works like --file; with --clear, removes the theme setting
-// and loads the deprecated bordersrc (or the defaults) again.
-int config_command_theme(const char* name, int import_override);
+// shows the themes - in a terminal as an interactive list with a live
+// preview of the selection (preview_mode: 1 on, 0 off, -1 as set by
+// theme_preview in the config file), otherwise as a plain list; with a
+// name, loads that theme like --file and sets it as theme in
+// <config>/borders/config; with an absolute path, works like --file; with
+// --clear, removes the theme setting and loads the deprecated bordersrc (or
+// the defaults) again.
+int config_command_theme(const char* name, int import_override,
+                         int preview_mode);
 
 // The file to use at start-up: the theme set in <config>/borders/config, if
 // there is one and its file exists. Warns about a missing theme file and

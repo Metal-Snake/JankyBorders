@@ -1,0 +1,101 @@
+#pragma once
+// The rows of the theme list shown by borders --theme: theme names (which
+// may contain subfolders such as "hacker/gibson") grouped under a heading
+// per folder. Pure functions, so they can be tested without a terminal.
+#include <stdbool.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum theme_row_kind {
+  THEME_ROW_FOLDER,  // a heading such as "hacker/"
+  THEME_ROW_THEME,   // a selectable theme
+};
+
+struct theme_row {
+  enum theme_row_kind kind;
+  const char* label;  // folder or the theme's own name (points into names)
+  size_t label_length;
+  int depth;          // number of folders above the row
+  int name_index;     // index into names for themes, -1 for folders
+};
+
+// Sort order for theme names: themes directly in the themes folder first,
+// then the folders in alphabetical order.
+static inline int theme_name_compare(const void* first, const void* second) {
+  const char* first_name = *(const char* const*)first;
+  const char* second_name = *(const char* const*)second;
+  bool first_nested = strchr(first_name, '/') != NULL;
+  bool second_nested = strchr(second_name, '/') != NULL;
+  if (first_nested != second_nested) return first_nested ? 1 : -1;
+  return strcmp(first_name, second_name);
+}
+
+static inline size_t theme_folder_length(const char* name) {
+  const char* slash = strrchr(name, '/');
+  return slash ? (size_t)(slash - name) : 0;
+}
+
+static inline int theme_depth(const char* text, size_t length) {
+  int depth = 0;
+  for (size_t i = 0; i < length; ++i) depth += text[i] == '/';
+  return depth;
+}
+
+// Builds the rows for names, which must be sorted with theme_name_compare.
+// Returns the number of rows written into rows (at most 2 * count).
+static inline int theme_rows_build(char** names, int count,
+                                   struct theme_row* rows) {
+  int row_count = 0;
+  const char* previous_folder = "";
+  size_t previous_length = 0;
+  for (int i = 0; i < count; ++i) {
+    size_t folder_length = theme_folder_length(names[i]);
+    if (folder_length
+        && (folder_length != previous_length
+            || strncmp(names[i], previous_folder, folder_length) != 0)) {
+      rows[row_count++] = (struct theme_row) {
+        .kind = THEME_ROW_FOLDER,
+        .label = names[i],
+        .label_length = folder_length,
+        .depth = theme_depth(names[i], folder_length),
+        .name_index = -1,
+      };
+    }
+    previous_folder = names[i];
+    previous_length = folder_length;
+
+    const char* own_name = folder_length ? names[i] + folder_length + 1
+                                         : names[i];
+    rows[row_count++] = (struct theme_row) {
+      .kind = THEME_ROW_THEME,
+      .label = own_name,
+      .label_length = strlen(own_name),
+      .depth = folder_length ? theme_depth(names[i], folder_length) + 1 : 0,
+      .name_index = i,
+    };
+  }
+  return row_count;
+}
+
+// The next theme row from row in direction (+1 or -1), or row itself when
+// there is none.
+static inline int theme_rows_step(const struct theme_row* rows, int count,
+                                  int row, int direction) {
+  for (int next = row + direction; next >= 0 && next < count;
+       next += direction) {
+    if (rows[next].kind == THEME_ROW_THEME) return next;
+  }
+  return row;
+}
+
+// The row of the theme name, or the first theme row, or -1 without themes.
+static inline int theme_rows_find(const struct theme_row* rows, int count,
+                                  char** names, const char* name) {
+  int first = -1;
+  for (int row = 0; row < count; ++row) {
+    if (rows[row].kind != THEME_ROW_THEME) continue;
+    if (first < 0) first = row;
+    if (name && strcmp(names[rows[row].name_index], name) == 0) return row;
+  }
+  return first;
+}

@@ -5,7 +5,7 @@
 .nh
 .ad l
 .\" Begin generated content:
-.TH "borders" "1" "2026\-11\-29"
+.TH "borders" "1" "2026\-12\-02"
 .PP
 .SH NAME
 .PP
@@ -18,6 +18,8 @@ JankyBorders \- A window border system for macOS
 \fBborders \-\-file\fR \fI<path>\fR [\fI\-\-keep\fR | \fI\-\-copy\fR | \fI\-\-move\fR]
 .PP
 \fBborders \-\-theme\fR [\fI<name>\fR | \fI<path>\fR [\fI\-\-keep\fR | \fI\-\-copy\fR | \fI\-\-move\fR] | \fI\-\-clear\fR]
+.PP
+\fBborders \-\-theme\fR [\fI\-\-preview\fR | \fI\-\-no\-preview\fR]
 .PP
 \fBborders \-\-screen\-capture\-status\fR
 .PP
@@ -243,11 +245,21 @@ is copied or moved and borders exits with an error.\&
 .RE
 \fB\-\-theme\fR [\fI<name>\fR | \fI<path>\fR [\fI\-\-keep\fR | \fI\-\-copy\fR | \fI\-\-move\fR] | \fI\-\-clear\fR]
 .RS 4
-Without an argument, lists the themes in the themes folder (see FILES)
-and marks the current one.\& With a name, loads that theme like \fB\-\-file\fR
-and sets it as theme in <config>/config.\& An absolute path works like
-\fB\-\-file\fR.\& \fI\-\-clear\fR removes the theme setting and loads the deprecated
-bordersrc again, or the defaults when there is none.\&
+Without an argument in a terminal, shows the themes of the themes folder
+(see FILES) as a list: the arrow keys (or j/k, Page Up/Down, Home/End)
+move the selection, and the selected theme is applied as a preview once
+the selection rests for a moment, without remembering it.\& Enter applies
+and remembers the selected theme; Esc, q or Ctrl+C restores the
+remembered one.\& \fI\-\-no\-preview\fR (or \fItheme_preview=off\fR in <config>/config)
+applies a theme only on Enter, \fI\-\-preview\fR turns the preview on for one
+call.\& Outside a terminal (e.\&g.\& in a pipe) the themes are printed as a
+plain list.\&
+.PP
+With a name, loads that theme like \fB\-\-file\fR and sets it as theme in
+<config>/config.\& Themes in subfolders of the themes folder are named with
+their folder, e.\&g.\& \fIhacker/gibson\fR.\& An absolute path works like \fB\-\-file\fR.\&
+\fI\-\-clear\fR removes the theme setting and loads the deprecated bordersrc
+again, or the defaults when there is none.\&
 .PP
 .RE
 \fB\-\-screen\-capture\-status\fR
@@ -359,7 +371,9 @@ path, otherwise $HOME/.\&config/borders.\&
 .PP
 \fI<config>/themes/\fR
 .RS 4
-Your themes: configuration files for \fB\-\-theme\fR \fI<name>\fR.\&
+Your themes: configuration files for \fB\-\-theme\fR \fI<name>\fR.\& Subfolders
+group them; a theme in \fIthemes/hacker/gibson\fR is called \fIhacker/gibson\fR.\&
+Hidden files and folders and backups (ending in .\&bak) are skipped.\&
 .PP
 .RE
 \fI<config>/config\fR
@@ -377,6 +391,11 @@ path.\& If it no longer exists, borders warns and falls back to bordersrc.\&
 .br
 What \fB\-\-file\fR does with a file outside the themes folder (default:
 keep).\&
+.PP
+\fItheme_preview=on|off\fR 
+.br
+Whether the theme list of \fB\-\-theme\fR previews the selected theme (default:
+on).\&
 .PP
 .RE
 \fI<config>/bordersrc\fR

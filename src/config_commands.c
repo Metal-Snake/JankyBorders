@@ -2,6 +2,8 @@
 #include "config_file.h"
 #include "config_convert.h"
 #include "mode_options.h"
+#include "theme_list.h"
+#include "theme_picker.h"
 #include "mach.h"
 #include "parse.h"
 #include "misc/helpers.h"
@@ -393,8 +395,59 @@ bool config_remembered_file(char* path, size_t path_size) {
   return true;
 }
 
-static int config_compare_names(const void* first, const void* second) {
-  return strcmp(*(char* const*)first, *(char* const*)second);
+// Adds the themes in directory (and its subfolders, up to a few levels) to
+// names; prefix is the folder part of the names, e.g. "hacker/".
+static void config_collect_theme_names(const char* directory,
+                                       const char* prefix,
+                                       int depth,
+                                       char** names,
+                                       int* count) {
+  DIR* folder = opendir(directory);
+  if (!folder) return;
+  struct dirent* entry;
+  while ((entry = readdir(folder)) && *count < CONFIG_MAX_THEMES) {
+    // Hidden entries, ".", ".." and backups of converted scripts are skipped.
+    if (entry->d_name[0] == '.') continue;
+    size_t name_length = strlen(entry->d_name);
+    if (name_length > 4
+        && strcmp(entry->d_name + name_length - 4, ".bak") == 0) {
+      continue;
+    }
+
+    char path[PATH_MAX];
+    char name[PATH_MAX];
+    if (snprintf(path, sizeof(path), "%s/%s", directory, entry->d_name)
+            >= (int)sizeof(path)
+        || snprintf(name, sizeof(name), "%s%s", prefix, entry->d_name)
+            >= (int)sizeof(name)) {
+      continue;
+    }
+    struct stat info;
+    if (stat(path, &info) != 0) continue;
+    if (S_ISDIR(info.st_mode)) {
+      if (depth < 4) {
+        char folder_prefix[PATH_MAX];
+        snprintf(folder_prefix, sizeof(folder_prefix), "%s/", name);
+        config_collect_theme_names(path, folder_prefix, depth + 1, names,
+                                   count);
+      }
+    } else if (S_ISREG(info.st_mode) && config_theme_reference_is_valid(name)) {
+      names[*count] = strdup(name);
+      if (names[*count]) (*count)++;
+    }
+  }
+  closedir(folder);
+}
+
+// All theme names in the themes folder, sorted for display. Free them with
+// config_free_options.
+static int config_theme_names(const char* themes_directory, char*** names) {
+  *names = calloc(CONFIG_MAX_THEMES, sizeof(char*));
+  if (!*names) return 0;
+  int count = 0;
+  config_collect_theme_names(themes_directory, "", 0, *names, &count);
+  qsort(*names, (size_t)count, sizeof(char*), theme_name_compare);
+  return count;
 }
 
 static int config_list_themes(const char* themes_directory,
@@ -404,37 +457,28 @@ static int config_list_themes(const char* themes_directory,
     current[0] = '\0';
   }
 
-  DIR* directory = opendir(themes_directory);
-  if (!directory) {
+  char** names = NULL;
+  int count = config_theme_names(themes_directory, &names);
+  if (count == 0) {
     printf("No themes found. Put option files into %s\n", themes_directory);
   } else {
-    char* names[CONFIG_MAX_THEMES];
-    int count = 0;
-    struct dirent* entry;
-    while ((entry = readdir(directory)) && count < CONFIG_MAX_THEMES) {
-      if (entry->d_name[0] == '.') continue;
-      // Backups of converted scripts are not themes.
-      size_t name_length = strlen(entry->d_name);
-      if (name_length > 4
-          && strcmp(entry->d_name + name_length - 4, ".bak") == 0) {
-        continue;
-      }
-      char path[PATH_MAX];
-      snprintf(path, sizeof(path), "%s/%s", themes_directory, entry->d_name);
-      if (!file_exists(path)) continue;
-      names[count] = strdup(entry->d_name);
-      if (names[count]) count++;
-    }
-    closedir(directory);
-    qsort(names, (size_t)count, sizeof(char*), config_compare_names);
-
+    struct theme_row* rows = calloc((size_t)count * 2, sizeof(struct theme_row));
+    int row_count = rows ? theme_rows_build(names, count, rows) : 0;
     printf("Themes in %s (* = current):\n", themes_directory);
-    for (int i = 0; i < count; ++i) {
-      printf("  %s %s\n", strcmp(names[i], current) == 0 ? "*" : " ",
-             names[i]);
-      free(names[i]);
+    for (int row = 0; row < row_count; ++row) {
+      int indent = 2 + rows[row].depth * 2;
+      if (rows[row].kind == THEME_ROW_FOLDER) {
+        printf("%*s%.*s/\n", indent, "", (int)rows[row].label_length,
+               rows[row].label);
+      } else {
+        bool is_current = strcmp(names[rows[row].name_index], current) == 0;
+        printf("%*s%s %.*s\n", indent, "", is_current ? "*" : " ",
+               (int)rows[row].label_length, rows[row].label);
+      }
     }
+    free(rows);
   }
+  config_free_options(names, count);
 
   if (current[0] == '/') printf("Current: %s\n", current);
   else if (!current[0]) printf("No theme set.\n");
@@ -721,6 +765,137 @@ static bool config_import_file(const char* path,
   return true;
 }
 
+// Applies the file at path without any output and without remembering it
+// (the preview of the interactive theme list). Old scripts are converted in
+// memory. Returns false when nothing could be applied.
+static bool config_apply_silently(const char* path) {
+  char* text = config_file_read(path, NULL);
+  if (!text) return false;
+  if (config_text_is_script(text)) {
+    char error[256];
+    char* converted = config_convert_script(text, "preview", error,
+                                            sizeof(error));
+    free(text);
+    if (!converted) return false;
+    text = converted;
+  }
+
+  bool quiet = g_parse_quiet;
+  g_parse_quiet = true;
+  char** options = NULL;
+  int option_count = config_collect_options(path, text, &options);
+  g_parse_quiet = quiet;
+  free(text);
+
+  mach_port_t port = config_service_port();
+  char** arguments = calloc((size_t)option_count + 1, sizeof(char*));
+  bool sent = false;
+  if (port && arguments) {
+    arguments[0] = "reset";
+    for (int i = 0; i < option_count; ++i) arguments[i + 1] = options[i];
+    sent = config_send(port, option_count + 1, arguments);
+  }
+  free(arguments);
+  config_free_options(options, option_count);
+  if (port) mach_port_deallocate(mach_task_self(), port);
+  return sent;
+}
+
+struct config_preview_context {
+  const char* themes_directory;
+  bool previewed;  // a theme other than the remembered one was applied
+};
+
+static bool config_preview_theme(const char* name, void* context) {
+  struct config_preview_context* preview = context;
+  char path[PATH_MAX];
+  if (!config_theme_reference_path(name, preview->themes_directory, path,
+                                   sizeof(path))) {
+    return false;
+  }
+  preview->previewed = true;
+  return config_apply_silently(path);
+}
+
+// Applies the remembered appearance again after a cancelled preview: the
+// theme from the config file, else bordersrc, else the defaults.
+static void config_restore_appearance(void) {
+  char path[PATH_MAX];
+  if (config_remembered_file(path, sizeof(path))
+      || find_config_file(path, sizeof(path), "borders", "bordersrc")) {
+    config_apply_silently(path);
+    return;
+  }
+  mach_port_t port = config_service_port();
+  char* reset[] = { "reset" };
+  if (port) {
+    config_send(port, 1, reset);
+    mach_port_deallocate(mach_task_self(), port);
+  }
+}
+
+// The theme_preview setting: on unless the config file says off.
+static bool config_read_theme_preview(const char* settings_file) {
+  char value[16];
+  if (!config_read_setting(settings_file, CONFIG_KEY_THEME_PREVIEW, value,
+                           sizeof(value), false)) {
+    return true;
+  }
+  if (strcmp(value, "off") == 0) return false;
+  if (strcmp(value, "on") != 0) {
+    printf("[?] Borders: %s: invalid %s '%s', using on\n", settings_file,
+           CONFIG_KEY_THEME_PREVIEW, value);
+  }
+  return true;
+}
+
+// True when stdin and stdout are a usable terminal for the theme list.
+static bool config_terminal_is_interactive(void) {
+  const char* terminal = getenv("TERM");
+  return isatty(STDIN_FILENO) && isatty(STDOUT_FILENO) && terminal
+         && *terminal && strcmp(terminal, "dumb") != 0;
+}
+
+// borders --theme without a name in a terminal: pick a theme from the list.
+static int config_pick_theme(const char* themes_directory,
+                             const char* settings_file,
+                             int preview_mode) {
+  char current[PATH_MAX];
+  if (!config_read_theme(settings_file, current, sizeof(current), true)) {
+    current[0] = '\0';
+  }
+  bool live_preview = preview_mode >= 0
+                      ? preview_mode == 1
+                      : config_read_theme_preview(settings_file);
+
+  char** names = NULL;
+  int count = config_theme_names(themes_directory, &names);
+  if (count == 0) {
+    config_free_options(names, count);
+    return config_list_themes(themes_directory, settings_file);
+  }
+
+  struct config_preview_context context = {
+    .themes_directory = themes_directory,
+    .previewed = false,
+  };
+  int chosen = theme_picker_run(names, count, current,
+                                live_preview ? config_preview_theme : NULL,
+                                &context);
+  int status = EXIT_SUCCESS;
+  if (chosen >= 0) {
+    status = config_command_theme(names[chosen], -1, 0);
+    if (status == EXIT_SUCCESS) printf("Theme: %s\n", names[chosen]);
+  } else if (chosen == -2) {
+    status = config_list_themes(themes_directory, settings_file);
+  } else {
+    if (context.previewed) config_restore_appearance();
+    printf("Cancelled, the theme is unchanged.\n");
+  }
+  config_free_options(names, count);
+  return status;
+}
+
 int config_command_file(const char* given_path, int import_override) {
   char path[PATH_MAX];
   if (!realpath(given_path, path)) {
@@ -748,14 +923,18 @@ int config_command_file(const char* given_path, int import_override) {
 
   // A file from the themes folder is remembered by its name, so the listing
   // marks it; nothing needs to be imported.
+  // Files in subfolders of the themes folder count too ("hacker/gibson").
   char real_themes_directory[PATH_MAX];
   const char* name = strrchr(path, '/') + 1;
-  size_t directory_length = (size_t)(name - 1 - path);
-  bool in_themes = realpath(themes_directory, real_themes_directory)
-                   && strlen(real_themes_directory) == directory_length
-                   && strncmp(path, real_themes_directory,
-                              directory_length) == 0
-                   && config_theme_reference_is_valid(name);
+  bool in_themes = false;
+  if (realpath(themes_directory, real_themes_directory)) {
+    size_t directory_length = strlen(real_themes_directory);
+    const char* relative = path + directory_length + 1;
+    in_themes = strncmp(path, real_themes_directory, directory_length) == 0
+                && path[directory_length] == '/'
+                && config_theme_reference_is_valid(relative);
+    if (in_themes) name = relative;
+  }
   enum config_file_import mode =
       in_themes ? CONFIG_FILE_IMPORT_KEEP
       : import_override >= 0 ? (enum config_file_import)import_override
@@ -803,7 +982,8 @@ bool config_file_import_option(const char* argument,
   return true;
 }
 
-int config_command_theme(const char* name, int import_override) {
+int config_command_theme(const char* name, int import_override,
+                         int preview_mode) {
   char themes_directory[PATH_MAX];
   char settings_file[PATH_MAX];
   if (!config_theme_paths(themes_directory, sizeof(themes_directory),
@@ -812,7 +992,11 @@ int config_command_theme(const char* name, int import_override) {
     return EXIT_FAILURE;
   }
 
-  if (!name) return config_list_themes(themes_directory, settings_file);
+  if (!name) {
+    return config_terminal_is_interactive()
+           ? config_pick_theme(themes_directory, settings_file, preview_mode)
+           : config_list_themes(themes_directory, settings_file);
+  }
 
   // --clear: forget the theme; use the deprecated bordersrc if there is one,
   // otherwise the defaults.
