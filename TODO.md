@@ -23,11 +23,6 @@
   pushed by a window manager (chixing `27db5a5`), fade out the focused border after a
   delay (FrankiNarvaez `5a9fa1a`).
 
-## Release and packaging
-
-- [ ] Install the example themes with the Homebrew formula (e.g. to
-  `share/jankyborders/themes`) at the next release.
-
 ## Open questions
 
 - [ ] **`adaptive_color`**: disabled because a ScreenCaptureKit capture in the border

@@ -30,7 +30,7 @@
 #define SCREEN_CAPTURE_REQUEST_OPT "--request-screen-capture"
 
 #define MAJOR 2
-#define MINOR 0
+#define MINOR 1
 #define PATCH 0
 
 // Resolved via dlsym because of availability

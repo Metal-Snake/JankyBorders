@@ -65,7 +65,7 @@ along with AeroSpace.
 ### Bootstrap with brew
 If you want to run this as a separate service, you could use:
 ```bash
-brew services start borders
+brew services start metal-snake/tap/jankyborders
 ```
 
 ### Configuring the appearance
@@ -132,11 +132,14 @@ subfolders: `neon`, `square`, `colors/` (`rainbow`), `hacker/` (`acid-burn`,
 `crash-override`, `gibson`, `hack-the-planet`), `matrix/` (`matrix`,
 `matrix-rain`, `red-pill`), `nature/` (`aurora`, `fire`, `sunset`) and
 `retro/` (`amber-crt`, `outrun`, `synthwave`, `vaporwave`), all with dark and
-light mode variants. Copy the ones
+light mode variants. The Homebrew formula installs them too. Copy the ones
 you like:
 ```bash
 mkdir -p ~/.config/borders/themes
+# from a checkout of this repository:
 cp -R themes/* ~/.config/borders/themes/
+# or, when installed with Homebrew:
+cp -R "$(brew --prefix jankyborders)/share/jankyborders/themes/"* ~/.config/borders/themes/
 ```
 
 In a terminal, `borders theme` shows the themes as a list: move with the

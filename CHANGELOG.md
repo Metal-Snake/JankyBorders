@@ -12,8 +12,12 @@ listed in the upstream project.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-02
+
 ### Added
 
+- The Homebrew formula installs the example themes; copy them with
+  `cp -R $(brew --prefix jankyborders)/share/jankyborders/themes/* ~/.config/borders/themes/`.
 - `-f` as short form of `--file`, e.g. `borders -f ~/x.conf`.
 - `borders flash` lets the focused border blink, e.g. `make && borders flash`;
   `borders flash=<color>` uses another colour once. `flash_color`, `flash_count` and
@@ -132,5 +136,6 @@ listed in the upstream project.
 - Malformed commands from other processes are rejected instead of corrupting the
   settings.
 
-[unreleased]: https://github.com/Metal-Snake/JankyBorders/compare/v2.0.0...HEAD
+[unreleased]: https://github.com/Metal-Snake/JankyBorders/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/Metal-Snake/JankyBorders/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Metal-Snake/JankyBorders/compare/v1.9.0...v2.0.0
