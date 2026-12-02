@@ -107,6 +107,9 @@ struct border {
   bool needs_redraw;
   bool too_small;
   bool sticky;
+  // The application reported the window destroyed, which comes before the
+  // close animation and the SkyLight notifications (see close_observer.h).
+  bool closing;
 
   uint64_t sid;
   uint32_t wid;

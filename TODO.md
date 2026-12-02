@@ -13,8 +13,6 @@
 
 ## From the fork check (2026-12-02)
 
-- [ ] **Border stays ~0.3 s after a window starts closing** on macOS 27: hide it on the
-  Accessibility destroyed notification of the focused window (TYZRPVX `83b2f92`).
 - [ ] **AeroSpace workspace switches leave ghost borders** on macOS 27: delay window
   creates by 50 ms so the destroys of the same switch run first (noomz `9a5c2d0`).
 - [ ] **Memory**: each border holds a backing store as large as its window. Release the

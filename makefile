@@ -1,4 +1,4 @@
-FILES = src/main.c src/parse.c src/mach.c src/hashtable.c src/events.c src/windows.c src/border.c src/animation.c src/config_commands.c src/screen_capture.c src/adaptive_color.c src/edge_sampler.m src/space_bridge.m src/workspace_events.m src/appearance.m src/theme_picker.c src/file_watch.c src/app_rules.c
+FILES = src/main.c src/parse.c src/mach.c src/hashtable.c src/events.c src/windows.c src/border.c src/close_observer.c src/animation.c src/config_commands.c src/screen_capture.c src/adaptive_color.c src/edge_sampler.m src/space_bridge.m src/workspace_events.m src/appearance.m src/theme_picker.c src/file_watch.c src/app_rules.c
 HEADERS = $(wildcard src/*.h src/misc/*.h)
 LIBS = -framework AppKit -framework CoreVideo -framework ScreenCaptureKit -F/System/Library/PrivateFrameworks/ -framework SkyLight -lncurses
 SAFETY_TEST_FILES = tests/safety_tests.c src/parse.c src/mach.c src/hashtable.c src/app_rules.c

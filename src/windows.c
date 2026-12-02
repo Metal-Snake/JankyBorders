@@ -6,6 +6,7 @@
 #include "focus_recovery.h"
 #include "hashtable.h"
 #include "border.h"
+#include "close_observer.h"
 #include "misc/ax.h"
 #include <limits.h>
 #include <stdio.h>
@@ -762,7 +763,8 @@ static bool windows_window_focus(struct table* windows, uint32_t wid) {
     target->focused = true;
     target->needs_redraw = true;
     struct settings* target_settings = border_get_settings(target);
-    bool intentionally_hidden = border_settings_hidden(target_settings);
+    bool intentionally_hidden = border_settings_hidden(target_settings)
+                                || target->closing;
     if (intentionally_hidden) {
       border_hide(target);
     } else if (!border_update(target, true)) {
@@ -794,6 +796,11 @@ static bool windows_window_focus(struct table* windows, uint32_t wid) {
   if (newly_focused) {
     windows_adaptive_schedule_border(target, ADAPTIVE_FOCUS_DEBOUNCE_MS);
   }
+
+  // Watch the focused window for being closed. Cheap for a window already
+  // watched, so every confirmed focus retries a lookup that failed while the
+  // application was still starting.
+  close_observer_track(wid);
 
   return true;
 }

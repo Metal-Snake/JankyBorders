@@ -46,6 +46,8 @@ listed in the upstream project.
 
 ### Fixed
 
+- The border of a closing window disappears at once instead of about 0.3 s later on
+  macOS 27 (needs the accessibility permission, as for `ax_focus=on`).
 - Window screenshots (Shift-Command-4, then Space) capture the window again instead of
   only its border; this happened with `order=above` anywhere in the window and with
   `order=below` near its edge. Border windows are now shaped as a ring around their
