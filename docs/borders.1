@@ -270,8 +270,9 @@ is copied or moved and borders exits with an error.\&
 \fBtheme\fR [\fI<name>\fR | \fI<path>\fR [\fI\-\-keep\fR | \fI\-\-copy\fR | \fI\-\-move\fR] | \fI\-\-clear\fR]
 .RS 4
 Must be the first argument; \fB\-\-theme\fR is accepted as the old spelling.\&
-Without an argument in a terminal, shows the themes of the themes folder
-(see FILES) as a list: the arrow keys (or j/k, Page Up/Down, Home/End)
+Without an argument in a terminal, shows the themes as a list: your own
+from the themes folder first, then the built\-in ones with the folder they
+are installed in (see FILES).\& The arrow keys (or j/k, Page Up/Down, Home/End)
 move the selection, and the selected theme is applied as a preview once
 the selection rests for a moment, without remembering it.\& Enter applies
 and remembers the selected theme; Esc, q or Ctrl+C restores the
@@ -282,7 +283,9 @@ plain list.\&
 .PP
 With a name, loads that theme like \fB\-\-file\fR and sets it as theme in
 <config>/config.\& Themes in subfolders of the themes folder are named with
-their folder, e.\&g.\& \fIhacker/gibson\fR.\& An absolute path works like \fB\-\-file\fR.\&
+their folder, e.\&g.\& \fIhacker/gibson\fR.\& A name is looked up in your themes
+folder first, then among the built\-in themes.\& An absolute path works like
+\fB\-\-file\fR.\&
 \fI\-\-clear\fR removes the theme setting and loads the deprecated bordersrc
 again, or the defaults when there is none.\&
 .PP
@@ -415,6 +418,16 @@ group them; a theme in \fIthemes/hacker/gibson\fR is called \fIhacker/gibson\fR.
 Hidden files and folders and backups (ending in .\&bak) are skipped.\&
 .PP
 .RE
+\fI<prefix>/share/jankyborders/themes/\fR
+.RS 4
+The built\-in themes installed with borders (Homebrew:
+\fI$(brew \-\-prefix jankyborders)/share/jankyborders/themes\fR; a build from
+source uses the \fIthemes\fR folder of the checkout).\& They can be selected by
+name like your own; a theme of the same name in your themes folder takes
+precedence.\& To change one, copy it into your themes folder.\& They are
+never changed by borders.\&
+.PP
+.RE
 \fI<config>/config\fR
 .RS 4
 Settings of borders itself, one \fIkey=value\fR per line, # for comments.\&
@@ -436,6 +449,10 @@ keep).\&
 Whether the theme list of \fBtheme\fR previews the selected theme (default:
 on).\&
 .PP
+\fIbuiltin_themes=on|off\fR 
+.br
+Whether the built\-in themes are listed and can be selected (default: on).\&
+.PP
 \fIflash_color=<color>\fR 
 .br
 The color of \fBflash\fR (default: white).\& Gradients and glow are allowed.\&
@@ -449,6 +466,10 @@ How often \fBflash\fR blinks, 1 to 20 (default: 3).\&
 The length of one blink, on and off together, 50 to 2000 (default: 300).\&
 .PP
 Changes to this file take effect at once while borders runs.\&
+.PP
+A command of a newer version than the running borders makes it replace
+itself with the updated program, which then loads the theme (or the
+options it was started with) and applies the command.\&
 .PP
 .RE
 \fI<config>/bordersrc\fR

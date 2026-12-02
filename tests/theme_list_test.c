@@ -6,7 +6,42 @@
 #include "../src/config_file.h"
 #include "../src/theme_list.h"
 
+// Own themes first under one heading, built-in ones under another; the
+// folders start again in the built-in section.
+static void test_sections(void) {
+  char* names[] = { "mine", "hacker/custom", "neon", "hacker/gibson" };
+  struct theme_row rows[THEME_ROWS_CAPACITY(4)];
+  int count = theme_rows_build_sections(names, 4, 2, "Yours", "Built-in",
+                                        rows);
+  // Yours, mine, hacker/, custom, Built-in, neon, hacker/, gibson
+  assert(count == 8);
+  assert(rows[0].kind == THEME_ROW_SECTION);
+  assert(strcmp(rows[0].label, "Yours") == 0);
+  assert(rows[1].kind == THEME_ROW_THEME && rows[1].name_index == 0);
+  assert(rows[2].kind == THEME_ROW_FOLDER);
+  assert(rows[4].kind == THEME_ROW_SECTION);
+  assert(strcmp(rows[4].label, "Built-in") == 0);
+  assert(rows[6].kind == THEME_ROW_FOLDER);
+  assert(rows[7].name_index == 3);
+  // Navigation skips headings.
+  assert(theme_rows_step(rows, count, 3, +1) == 5);
+  assert(theme_rows_find(rows, count, names, NULL) == 1);
+
+  // Only built-in themes: no "Yours" heading.
+  count = theme_rows_build_sections(names + 2, 2, 0, "Yours", "Built-in",
+                                    rows);
+  assert(count == 4);
+  assert(rows[0].kind == THEME_ROW_SECTION);
+  assert(strcmp(rows[0].label, "Built-in") == 0);
+
+  // Only own themes: no headings at all.
+  count = theme_rows_build_sections(names, 2, 2, "Yours", "Built-in", rows);
+  assert(count == 3);
+  assert(rows[0].kind == THEME_ROW_THEME);
+}
+
 int main(void) {
+  test_sections();
   // Names with subfolders stay inside the themes folder.
   assert(config_theme_reference_is_valid("neon"));
   assert(config_theme_reference_is_valid("hacker/gibson"));

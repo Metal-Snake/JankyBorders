@@ -18,6 +18,12 @@ listed in the upstream project.
   `borders` command reaches it, e.g. after `brew upgrade` when borders was started from a
   `yabairc`; it then applies the theme (or its startup options) and the command. The
   Homebrew formula also restarts the `jankyborders` service after an upgrade.
+- Built-in themes: the example themes installed with borders are listed by `borders theme`
+  below your own ones, with the folder they are installed in, and can be selected by name
+  without copying them. A theme of the same name in your themes folder takes precedence;
+  `builtin_themes=off` in the config file hides them.
+- The README shows a theme file with every option at its default value and the config
+  file with all settings.
 
 ## [2.1.0] - 2026-12-02
 

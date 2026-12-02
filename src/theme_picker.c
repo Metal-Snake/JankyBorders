@@ -31,6 +31,13 @@ static void theme_picker_draw(const struct theme_row* rows, int row_count,
   for (int line = 0; line < list_height && *top + line < row_count; ++line) {
     const struct theme_row* row = &rows[*top + line];
     int indent = 2 + row->depth * 2;
+    if (row->kind == THEME_ROW_SECTION) {
+      attron(A_BOLD | A_UNDERLINE);
+      mvprintw(list_top + line, 0, "%.*s", (int)row->label_length,
+               row->label);
+      attroff(A_BOLD | A_UNDERLINE);
+      continue;
+    }
     if (row->kind == THEME_ROW_FOLDER) {
       attron(A_BOLD);
       mvprintw(list_top + line, indent, "%.*s/", (int)row->label_length,
@@ -78,12 +85,15 @@ static int theme_picker_read_escape_sequence(void) {
   return key;
 }
 
-int theme_picker_run(char** names, int count, const char* current,
+int theme_picker_run(char** names, int count, int own_count,
+                     const char* own_title, const char* builtin_title,
+                     const char* current,
                      theme_preview_function preview, void* context) {
-  struct theme_row* rows = calloc((size_t)count * 2 + 1,
+  struct theme_row* rows = calloc(THEME_ROWS_CAPACITY(count),
                                   sizeof(struct theme_row));
   if (!rows) return -2;
-  int row_count = theme_rows_build(names, count, rows);
+  int row_count = theme_rows_build_sections(names, count, own_count,
+                                            own_title, builtin_title, rows);
   int selected = theme_rows_find(rows, row_count, names, current);
   if (selected < 0) {
     free(rows);

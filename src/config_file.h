@@ -213,7 +213,7 @@ static inline int config_text_split_checked(char* text,
 }
 
 // borders' own settings in <config>/borders, in the option-list format
-// ("key=value" lines). Known keys: CONFIG_KEY_THEME, CONFIG_KEY_FILE_IMPORT.
+// ("key=value" lines), see config_setting_key_is_known.
 #define CONFIG_SETTINGS_FILE "config"
 // The active theme: a name (a file in <config>/borders/themes) or an
 // absolute path. Written by borders theme and --file.
@@ -227,6 +227,9 @@ static inline int config_text_split_checked(char* text,
 #define CONFIG_KEY_FLASH_COLOR "flash_color"
 #define CONFIG_KEY_FLASH_COUNT "flash_count"
 #define CONFIG_KEY_FLASH_BLINK_MS "flash_blink_ms"
+// Whether the themes installed with borders are listed and usable (on,
+// default) or only the user's own (off).
+#define CONFIG_KEY_BUILTIN_THEMES "builtin_themes"
 
 enum config_file_import {
   CONFIG_FILE_IMPORT_KEEP,  // use the file where it is (default)
@@ -239,7 +242,8 @@ static inline bool config_setting_key_is_known(const char* key,
                                                size_t key_length) {
   const char* known[] = { CONFIG_KEY_THEME, CONFIG_KEY_FILE_IMPORT,
                           CONFIG_KEY_THEME_PREVIEW, CONFIG_KEY_FLASH_COLOR,
-                          CONFIG_KEY_FLASH_COUNT, CONFIG_KEY_FLASH_BLINK_MS };
+                          CONFIG_KEY_FLASH_COUNT, CONFIG_KEY_FLASH_BLINK_MS,
+                          CONFIG_KEY_BUILTIN_THEMES };
   for (size_t i = 0; i < sizeof(known) / sizeof(known[0]); ++i) {
     if (key_length == strlen(known[i])
         && strncmp(key, known[i], key_length) == 0) {

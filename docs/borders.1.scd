@@ -222,8 +222,9 @@ verification boundary.
 
 *theme* [_<name>_ | _<path>_ [_--keep_ | _--copy_ | _--move_] | _--clear_]
 	Must be the first argument; *--theme* is accepted as the old spelling.
-	Without an argument in a terminal, shows the themes of the themes folder
-	(see FILES) as a list: the arrow keys (or j/k, Page Up/Down, Home/End)
+	Without an argument in a terminal, shows the themes as a list: your own
+	from the themes folder first, then the built-in ones with the folder they
+	are installed in (see FILES). The arrow keys (or j/k, Page Up/Down, Home/End)
 	move the selection, and the selected theme is applied as a preview once
 	the selection rests for a moment, without remembering it. Enter applies
 	and remembers the selected theme; Esc, q or Ctrl+C restores the
@@ -234,7 +235,9 @@ verification boundary.
 
 	With a name, loads that theme like *--file* and sets it as theme in
 	<config>/config. Themes in subfolders of the themes folder are named with
-	their folder, e.g. _hacker/gibson_. An absolute path works like *--file*.
+	their folder, e.g. _hacker/gibson_. A name is looked up in your themes
+	folder first, then among the built-in themes. An absolute path works like
+	*--file*.
 	_--clear_ removes the theme setting and loads the deprecated bordersrc
 	again, or the defaults when there is none.
 
@@ -338,6 +341,14 @@ _<config>/themes/_
 	group them; a theme in _themes/hacker/gibson_ is called _hacker/gibson_.
 	Hidden files and folders and backups (ending in .bak) are skipped.
 
+_<prefix>/share/jankyborders/themes/_
+	The built-in themes installed with borders (Homebrew:
+	_$(brew --prefix jankyborders)/share/jankyborders/themes_; a build from
+	source uses the _themes_ folder of the checkout). They can be selected by
+	name like your own; a theme of the same name in your themes folder takes
+	precedence. To change one, copy it into your themes folder. They are
+	never changed by borders.
+
 _<config>/config_
 	Settings of borders itself, one _key=value_ per line, # for comments.
 	*theme* and *--file* only change the _theme_ line and keep everything
@@ -355,6 +366,9 @@ _<config>/config_
 	Whether the theme list of *theme* previews the selected theme (default:
 	on).
 
+	_builtin_themes=on|off_ ++
+	Whether the built-in themes are listed and can be selected (default: on).
+
 	_flash_color=<color>_ ++
 	The color of *flash* (default: white). Gradients and glow are allowed.
 
@@ -365,6 +379,10 @@ _<config>/config_
 	The length of one blink, on and off together, 50 to 2000 (default: 300).
 
 	Changes to this file take effect at once while borders runs.
+
+	A command of a newer version than the running borders makes it replace
+	itself with the updated program, which then loads the theme (or the
+	options it was started with) and applies the command.
 
 _<config>/bordersrc_
 	Deprecated. Used at start-up only when no theme is set, with a warning.

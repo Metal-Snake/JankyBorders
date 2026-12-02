@@ -1,23 +1,29 @@
 #pragma once
 // The rows of the theme list shown by borders theme: theme names (which
 // may contain subfolders such as "hacker/gibson") grouped under a heading
-// per folder. Pure functions, so they can be tested without a terminal.
+// per folder. With built-in themes, the user's own themes come first under
+// one section heading and the built-in ones under another. Pure functions,
+// so they can be tested without a terminal.
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 
 enum theme_row_kind {
-  THEME_ROW_FOLDER,  // a heading such as "hacker/"
-  THEME_ROW_THEME,   // a selectable theme
+  THEME_ROW_SECTION,  // "Your themes ..." or "Built-in themes ..."
+  THEME_ROW_FOLDER,   // a heading such as "hacker/"
+  THEME_ROW_THEME,    // a selectable theme
 };
 
 struct theme_row {
   enum theme_row_kind kind;
-  const char* label;  // folder or the theme's own name (points into names)
+  const char* label;  // section title, folder or the theme's own name
   size_t label_length;
   int depth;          // number of folders above the row
-  int name_index;     // index into names for themes, -1 for folders
+  int name_index;     // index into names for themes, -1 otherwise
 };
+
+// The most rows theme_rows_build_sections writes for count names.
+#define THEME_ROWS_CAPACITY(count) ((size_t)(count) * 2 + 2)
 
 // Sort order for theme names: themes directly in the themes folder first,
 // then the folders in alphabetical order.
@@ -41,14 +47,37 @@ static inline int theme_depth(const char* text, size_t length) {
   return depth;
 }
 
-// Builds the rows for names, which must be sorted with theme_name_compare.
-// Returns the number of rows written into rows (at most 2 * count).
-static inline int theme_rows_build(char** names, int count,
-                                   struct theme_row* rows) {
+// Builds the rows for names: the user's own themes names[0..own_count) and
+// the built-in ones after them, each part sorted with theme_name_compare.
+// When there are built-in themes, own_title and builtin_title head the two
+// parts (own_title only if there are own themes). Returns the number of
+// rows written into rows (at most THEME_ROWS_CAPACITY(count)).
+static inline int theme_rows_build_sections(char** names, int count,
+                                            int own_count,
+                                            const char* own_title,
+                                            const char* builtin_title,
+                                            struct theme_row* rows) {
   int row_count = 0;
   const char* previous_folder = "";
   size_t previous_length = 0;
+  bool sections = own_count < count;
   for (int i = 0; i < count; ++i) {
+    const char* title = !sections ? NULL
+                        : i == 0 && own_count > 0 ? own_title
+                        : i == own_count ? builtin_title
+                        : NULL;
+    if (title) {
+      rows[row_count++] = (struct theme_row) {
+        .kind = THEME_ROW_SECTION,
+        .label = title,
+        .label_length = strlen(title),
+        .depth = 0,
+        .name_index = -1,
+      };
+      // Folders start again in the new section.
+      previous_folder = "";
+      previous_length = 0;
+    }
     size_t folder_length = theme_folder_length(names[i]);
     if (folder_length
         && (folder_length != previous_length
@@ -75,6 +104,12 @@ static inline int theme_rows_build(char** names, int count,
     };
   }
   return row_count;
+}
+
+// The rows for names without built-in themes.
+static inline int theme_rows_build(char** names, int count,
+                                   struct theme_row* rows) {
+  return theme_rows_build_sections(names, count, count, NULL, NULL, rows);
 }
 
 // The next theme row from row in direction (+1 or -1), or row itself when

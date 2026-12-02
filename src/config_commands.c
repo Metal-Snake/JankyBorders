@@ -432,6 +432,91 @@ static enum config_file_import config_read_file_import(
   return mode;
 }
 
+// The builtin_themes setting: on unless the config file says off.
+static bool config_builtin_themes_enabled(const char* settings_file) {
+  char value[16];
+  if (!config_read_setting(settings_file, CONFIG_KEY_BUILTIN_THEMES, value,
+                           sizeof(value), false)) {
+    return true;
+  }
+  if (strcmp(value, "off") == 0) return false;
+  if (strcmp(value, "on") != 0) {
+    printf("[?] Borders: %s: invalid %s '%s', using on\n", settings_file,
+           CONFIG_KEY_BUILTIN_THEMES, value);
+  }
+  return true;
+}
+
+// The folder of the themes installed with borders: share/jankyborders/themes
+// next to the program's bin folder (Homebrew), or the themes folder of a
+// source checkout (bin/borders built with make). Returns false when there
+// is none.
+static bool config_builtin_themes_directory(char* directory, size_t size) {
+  char executable[PATH_MAX];
+  uint32_t executable_size = sizeof(executable);
+  char resolved[PATH_MAX];
+  if (_NSGetExecutablePath(executable, &executable_size) != 0
+      || !realpath(executable, resolved)) {
+    return false;
+  }
+  // .../bin/borders -> ...
+  char* slash = strrchr(resolved, '/');
+  if (!slash) return false;
+  *slash = '\0';
+  slash = strrchr(resolved, '/');
+  if (!slash) return false;
+  *slash = '\0';
+
+  const char* candidates[] = { "share/jankyborders/themes", "themes" };
+  for (size_t i = 0; i < sizeof(candidates) / sizeof(candidates[0]); ++i) {
+    struct stat info;
+    int length = snprintf(directory, size, "%s/%s", resolved, candidates[i]);
+    if (length > 0 && (size_t)length < size && stat(directory, &info) == 0
+        && S_ISDIR(info.st_mode)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// The built-in themes folder if built-in themes are enabled.
+static bool config_usable_builtin_directory(const char* settings_file,
+                                            char* directory,
+                                            size_t size) {
+  return config_builtin_themes_enabled(settings_file)
+         && config_builtin_themes_directory(directory, size);
+}
+
+// The file of a theme reference: an absolute path as it is; a name from the
+// user's themes folder, else from the built-in themes. *builtin tells which
+// (may be NULL). Returns false when there is no such file.
+static bool config_theme_file(const char* reference,
+                              const char* themes_directory,
+                              const char* settings_file,
+                              char* path,
+                              size_t path_size,
+                              bool* builtin) {
+  if (builtin) *builtin = false;
+  if (config_theme_reference_path(reference, themes_directory, path,
+                                  path_size)
+      && file_exists(path)) {
+    return true;
+  }
+  if (!config_theme_reference_is_valid(reference) || reference[0] == '/') {
+    return false;
+  }
+  char builtin_directory[PATH_MAX];
+  if (config_usable_builtin_directory(settings_file, builtin_directory,
+                                      sizeof(builtin_directory))
+      && config_theme_reference_path(reference, builtin_directory, path,
+                                     path_size)
+      && file_exists(path)) {
+    if (builtin) *builtin = true;
+    return true;
+  }
+  return false;
+}
+
 // Sets (or, with a NULL reference, removes) the theme in the settings file,
 // keeping all other lines. The file is written next to its final name and
 // renamed, so it is never half written. Returns false (after a message)
@@ -520,9 +605,8 @@ bool config_remembered_file(char* path, size_t path_size) {
     return false;
   }
 
-  if (!config_theme_reference_path(reference, themes_directory, path,
-                                   path_size)
-      || !file_exists(path)) {
+  if (!config_theme_file(reference, themes_directory, settings_file, path,
+                         path_size, NULL)) {
     printf("[!] Borders: the theme '%s' set in %s does not exist\n",
            reference, settings_file);
     return false;
@@ -543,9 +627,8 @@ bool config_active_file(char* path, size_t path_size) {
   if (config_theme_paths(themes_directory, sizeof(themes_directory),
                          settings_file, sizeof(settings_file))
       && config_read_theme(settings_file, reference, sizeof(reference), false)
-      && config_theme_reference_path(reference, themes_directory, path,
-                                     path_size)
-      && file_exists(path)) {
+      && config_theme_file(reference, themes_directory, settings_file, path,
+                           path_size, NULL)) {
     return true;
   }
   return find_config_file(path, path_size, "borders", "bordersrc");
@@ -595,15 +678,54 @@ static void config_collect_theme_names(const char* directory,
   closedir(folder);
 }
 
-// All theme names in the themes folder, sorted for display. Free them with
-// config_free_options.
-static int config_theme_names(const char* themes_directory, char*** names) {
-  *names = calloc(CONFIG_MAX_THEMES, sizeof(char*));
+// The theme names for display: the user's own themes (*own_count of them)
+// sorted, then the built-in ones from builtin_directory (may be NULL)
+// sorted, without those an own theme of the same name hides. Free them
+// with config_free_options.
+static int config_theme_names(const char* themes_directory,
+                              const char* builtin_directory,
+                              char*** names,
+                              int* own_count) {
+  *own_count = 0;
+  *names = calloc(CONFIG_MAX_THEMES * 2, sizeof(char*));
   if (!*names) return 0;
   int count = 0;
   config_collect_theme_names(themes_directory, "", 0, *names, &count);
   qsort(*names, (size_t)count, sizeof(char*), theme_name_compare);
+  *own_count = count;
+  if (!builtin_directory) return count;
+
+  char** builtin = *names + count;
+  int builtin_count = 0;
+  config_collect_theme_names(builtin_directory, "", 0, builtin,
+                             &builtin_count);
+  qsort(builtin, (size_t)builtin_count, sizeof(char*), theme_name_compare);
+  for (int i = 0; i < builtin_count; ++i) {
+    bool hidden = false;
+    for (int own = 0; own < *own_count && !hidden; ++own) {
+      hidden = strcmp((*names)[own], builtin[i]) == 0;
+    }
+    if (hidden) {
+      free(builtin[i]);
+    } else {
+      (*names)[count++] = builtin[i];
+    }
+  }
+  for (int i = count; i < *own_count + builtin_count; ++i) {
+    (*names)[i] = NULL;
+  }
   return count;
+}
+
+// Section titles of the theme list.
+static void config_theme_titles(const char* themes_directory,
+                                const char* builtin_directory,
+                                char* own_title, size_t own_size,
+                                char* builtin_title, size_t builtin_size) {
+  snprintf(own_title, own_size, "Your themes in %s", themes_directory);
+  snprintf(builtin_title, builtin_size,
+           "Built-in themes in %s (copy one into your themes to change it)",
+           builtin_directory ? builtin_directory : "");
 }
 
 static int config_list_themes(const char* themes_directory,
@@ -613,17 +735,39 @@ static int config_list_themes(const char* themes_directory,
     current[0] = '\0';
   }
 
+  char builtin_directory[PATH_MAX];
+  bool has_builtin = config_usable_builtin_directory(
+      settings_file, builtin_directory, sizeof(builtin_directory));
   char** names = NULL;
-  int count = config_theme_names(themes_directory, &names);
+  int own_count = 0;
+  int count = config_theme_names(themes_directory,
+                                 has_builtin ? builtin_directory : NULL,
+                                 &names, &own_count);
   if (count == 0) {
     printf("No themes found. Put option files into %s\n", themes_directory);
   } else {
-    struct theme_row* rows = calloc((size_t)count * 2, sizeof(struct theme_row));
-    int row_count = rows ? theme_rows_build(names, count, rows) : 0;
-    printf("Themes in %s (* = current):\n", themes_directory);
+    char own_title[PATH_MAX + 64];
+    char builtin_title[PATH_MAX + 128];
+    config_theme_titles(themes_directory,
+                        has_builtin ? builtin_directory : NULL, own_title,
+                        sizeof(own_title), builtin_title,
+                        sizeof(builtin_title));
+    struct theme_row* rows = calloc(THEME_ROWS_CAPACITY(count),
+                                    sizeof(struct theme_row));
+    int row_count = rows ? theme_rows_build_sections(names, count, own_count,
+                                                     own_title, builtin_title,
+                                                     rows)
+                         : 0;
+    if (own_count == count) {
+      printf("Themes in %s (* = current):\n", themes_directory);
+    } else {
+      printf("Themes (* = current):\n");
+    }
     for (int row = 0; row < row_count; ++row) {
       int indent = 2 + rows[row].depth * 2;
-      if (rows[row].kind == THEME_ROW_FOLDER) {
+      if (rows[row].kind == THEME_ROW_SECTION) {
+        printf("%.*s:\n", (int)rows[row].label_length, rows[row].label);
+      } else if (rows[row].kind == THEME_ROW_FOLDER) {
         printf("%*s%.*s/\n", indent, "", (int)rows[row].label_length,
                rows[row].label);
       } else {
@@ -959,14 +1103,15 @@ static bool config_apply_silently(const char* path) {
 
 struct config_preview_context {
   const char* themes_directory;
+  const char* settings_file;
   bool previewed;  // a theme other than the remembered one was applied
 };
 
 static bool config_preview_theme(const char* name, void* context) {
   struct config_preview_context* preview = context;
   char path[PATH_MAX];
-  if (!config_theme_reference_path(name, preview->themes_directory, path,
-                                   sizeof(path))) {
+  if (!config_theme_file(name, preview->themes_directory,
+                         preview->settings_file, path, sizeof(path), NULL)) {
     return false;
   }
   preview->previewed = true;
@@ -1024,18 +1169,31 @@ static int config_pick_theme(const char* themes_directory,
                       ? preview_mode == 1
                       : config_read_theme_preview(settings_file);
 
+  char builtin_directory[PATH_MAX];
+  bool has_builtin = config_usable_builtin_directory(
+      settings_file, builtin_directory, sizeof(builtin_directory));
   char** names = NULL;
-  int count = config_theme_names(themes_directory, &names);
+  int own_count = 0;
+  int count = config_theme_names(themes_directory,
+                                 has_builtin ? builtin_directory : NULL,
+                                 &names, &own_count);
   if (count == 0) {
     config_free_options(names, count);
     return config_list_themes(themes_directory, settings_file);
   }
+  char own_title[PATH_MAX + 64];
+  char builtin_title[PATH_MAX + 128];
+  config_theme_titles(themes_directory, has_builtin ? builtin_directory : NULL,
+                      own_title, sizeof(own_title), builtin_title,
+                      sizeof(builtin_title));
 
   struct config_preview_context context = {
     .themes_directory = themes_directory,
+    .settings_file = settings_file,
     .previewed = false,
   };
-  int chosen = theme_picker_run(names, count, current,
+  int chosen = theme_picker_run(names, count, own_count, own_title,
+                                builtin_title, current,
                                 live_preview ? config_preview_theme : NULL,
                                 &context);
   int status = EXIT_SUCCESS;
@@ -1194,9 +1352,9 @@ int config_command_theme(const char* name, int import_override,
     fprintf(stderr, "[!] Borders: invalid theme name '%s'\n", name);
     return EXIT_FAILURE;
   }
-  if (!config_theme_reference_path(name, themes_directory, theme_path,
-                                   sizeof(theme_path))
-      || !file_exists(theme_path)) {
+  bool builtin = false;
+  if (!config_theme_file(name, themes_directory, settings_file, theme_path,
+                         sizeof(theme_path), &builtin)) {
     fprintf(stderr,
             "[!] Borders: unknown theme '%s' (borders theme lists them)\n",
             name);
@@ -1205,7 +1363,10 @@ int config_command_theme(const char* name, int import_override,
   bool was_script = false;
   char* options = config_check_file(theme_path, name, &was_script);
   if (!options) return EXIT_FAILURE;
-  if (was_script && !config_convert_in_place(theme_path, options)) {
+  // Built-in themes are never changed; a script among them is only
+  // converted in memory.
+  if (was_script && !builtin
+      && !config_convert_in_place(theme_path, options)) {
     free(options);
     return EXIT_FAILURE;
   }

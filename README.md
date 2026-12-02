@@ -25,6 +25,10 @@ brew install metal-snake/tap/jankyborders
 Upstream JankyBorders (`felixkratz/formulae/borders`) installs the same command,
 so only one of the two can be installed.
 
+`brew upgrade` restarts the `jankyborders` service. borders started in another
+way (e.g. from a `yabairc`) replaces itself with the updated program the next
+time a `borders` command reaches it.
+
 #### Build from source
 
 To build it yourself, compile it and run the resulting binary:
@@ -132,15 +136,17 @@ subfolders: `neon`, `square`, `colors/` (`rainbow`), `hacker/` (`acid-burn`,
 `crash-override`, `gibson`, `hack-the-planet`), `matrix/` (`matrix`,
 `matrix-rain`, `red-pill`), `nature/` (`aurora`, `fire`, `sunset`) and
 `retro/` (`amber-crt`, `outrun`, `synthwave`, `vaporwave`), all with dark and
-light mode variants. The Homebrew formula installs them too. Copy the ones
-you like:
+light mode variants. They are built in: `borders theme` lists them below your
+own themes, together with the folder they are installed in
+(`$(brew --prefix jankyborders)/share/jankyborders/themes` with Homebrew, the
+`themes` folder of the checkout for a build from source). Select them by
+name like your own. To change one, copy it into your themes folder; a theme
+there hides the built-in one of the same name:
 ```bash
 mkdir -p ~/.config/borders/themes
-# from a checkout of this repository:
-cp -R themes/* ~/.config/borders/themes/
-# or, when installed with Homebrew:
-cp -R "$(brew --prefix jankyborders)/share/jankyborders/themes/"* ~/.config/borders/themes/
+cp "$(brew --prefix jankyborders)/share/jankyborders/themes/neon" ~/.config/borders/themes/my-neon
 ```
+`builtin_themes=off` in the config file hides the built-in themes.
 
 In a terminal, `borders theme` shows the themes as a list: move with the
 arrow keys, and the selected theme is shown at once without being remembered.
@@ -177,6 +183,75 @@ what it did, for example
 `$XDG_CONFIG_HOME/borders/bordersrc` or `$HOME/.bordersrc`) is deprecated. It
 is still used, with a warning, when no theme is set; move it into the themes
 folder and select it with `borders theme <name>`.
+
+#### All options
+
+A theme file with every option at its default value; copy what you need.
+Lines starting with `#` are comments, values with spaces go in quotes.
+```bash
+# Shape of the border: round (follows each window's corner radius),
+# uniform (always 9 pt), square, or none (hides all borders).
+style=round
+# square only: on fills the gaps at rounded window corners.
+corner_fill=off
+# Where the border lies: center (half over the window edge), inside,
+# outside, legacy (like upstream JankyBorders) or auto.
+position=center
+# below or above the window.
+order=below
+# Width in points.
+width=4.0
+# Colours as 0xAARRGGBB. Also possible: one per edge
+# (0xTOP,0xRIGHT,0xBOTTOM,0xLEFT), gradient(top_left=A,bottom_right=B),
+# gradient(top=A,B,C,bottom=D) with up to eight colours,
+# gradient(angle=135,A,B,C), and glow(...) around any of these.
+active_color=0xffe1e3e4
+inactive_color=0x00000000
+# Fill behind the window (no gradients); only drawn with order=below.
+background_color=0x00000000
+# Retina resolution: on or off.
+hidpi=off
+# on: only the focused window gets a border.
+active_only=off
+# Use the accessibility API to find the focused window. on by default
+# when borders has the accessibility permission.
+# ax_focus=on
+# Applications without a border, or the only ones with one:
+# blacklist="Safari,kitty"
+# whitelist="Terminal"
+
+[dark]
+# Options here apply only in dark mode, e.g.:
+# active_color=0xff00ffd5
+
+[light]
+# ... and these only in light mode:
+# active_color=0xff00a896
+
+[app Terminal, iTerm2]
+# Options here apply only to these applications, e.g.:
+# width=6.0
+```
+
+The settings of borders itself, `~/.config/borders/config`, with their
+defaults:
+```bash
+# The theme used at start-up, set by "borders theme" and "borders --file":
+# a theme name or an absolute path.
+# theme=neon
+# What "borders --file" does with a file outside the themes folder:
+# keep, copy or move.
+file_import=keep
+# The theme list applies the selected theme at once: on or off.
+theme_preview=on
+# List and allow the built-in themes: on or off.
+builtin_themes=on
+# "borders flash": colour (also gradients and glow), number of blinks (1-20)
+# and length of one blink in ms (50-2000).
+flash_color=0xffffffff
+flash_count=3
+flash_blink_ms=300
+```
 
 #### Adapting the focused border to window-edge colors
 
