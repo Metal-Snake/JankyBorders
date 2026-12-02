@@ -20,8 +20,16 @@
 - [ ] **Memory**: each border holds a backing store as large as its window. Release the
   window of a fully transparent border (chixing `dc5a3ba`); or back only the ring with
   four strip windows (upstream #215, AnuchitO, ~12x less with `hidpi=on`). Measure first.
-- [ ] **Screenshots show only the border** (upstream issue #213): check whether this
-  fork has it on macOS 27.
+- [ ] **Window screenshots capture the border instead of the window** (upstream issue
+  #213, confirmed 2026-12-02 on macOS 27): the window picker (⇧⌘4 + Space,
+  `screencapture -iW`) takes the topmost window under the pointer by its bounds, and
+  border windows are normal-level windows larger than their target. With `order=above`
+  every pick gets the border window (only the border, transparent inside); with
+  `order=below` only picks in the margin around a window do. Neither the sharing state,
+  the activation policy, ignoring mouse events nor collection behaviours keep a window
+  out of the picker. Possible fix: hide all borders while the screenshot UI is shown -
+  `screencapture` then creates a full-screen window named `touchshield` at layer 1498,
+  which the window create/destroy events can track like the Mission Control backdrop.
 - [ ] Ideas: minimum window size filter and corner radius override (TYZRPVX `318d495`,
   `e434bb4`), window title filters by regex (wiggly-sheets `7bd23bb`), `focus=<wid>`
   pushed by a window manager (chixing `27db5a5`), fade out the focused border after a
