@@ -46,6 +46,10 @@ listed in the upstream project.
 
 ### Fixed
 
+- Window screenshots (Shift-Command-4, then Space) capture the window again instead of
+  only its border; this happened with `order=above` anywhere in the window and with
+  `order=below` near its edge. Border windows are now shaped as a ring around their
+  window.
 - Square windows (a corner radius of 0) get a square border again instead of one with
   9 pt rounded corners.
 - `position=auto` at a screen edge: every edge shows the same width; edges at the top or

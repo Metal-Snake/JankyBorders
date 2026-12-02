@@ -58,6 +58,8 @@ As of 2026-12-02 (first full review):
 
 - Taken (2026-12-02, own code after the commits named): radius 0 from the window server
   kept (noomz `0a0362f`), edge-clamped borders with `position=auto` (TYZRPVX `4d2a0a7`).
+  Upstream issue #213 (window screenshots show only the border) fixed with ring-shaped
+  border windows.
 - Taken as `TODO.md` items: hiding the border when
   its window starts closing (TYZRPVX `83b2f92`), AeroSpace ghost borders (noomz
   `9a5c2d0`), less memory per border (upstream #215 by AnuchitO, chixing `dc5a3ba`), and

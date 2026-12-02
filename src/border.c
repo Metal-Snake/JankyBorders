@@ -512,6 +512,48 @@ draw_failed:
   return false;
 }
 
+// The shape of a border window: its frame without the inside of the target
+// window, so the window is only a ring around the target. The screenshot
+// window picker (Shift-Command-4, Space) takes the topmost window under the
+// pointer by its shape; with a full rectangle it took the border window
+// instead of the window inside it (upstream issue #213).
+//
+// The hole stays clear of everything the border draws over the window: at
+// most one border width (position=inside) along the edges, and around the
+// rounded corners also the corner radius, so the hole is a cross of two
+// rectangles. Returns NULL when the window is too small for a hole.
+static CFTypeRef border_create_ring_region(struct border* border,
+                                           CGRect frame,
+                                           CFTypeRef frame_region,
+                                           struct settings* settings) {
+  CGFloat margin = settings->border_width + BORDER_PADDING;
+  CGFloat edge_inset = margin + settings->border_width + 1.0;
+  // style=round_uniform draws with a radius of 9 regardless of the window.
+  CGFloat corner_radius = border->radius > 9.0 ? border->radius : 9.0;
+  CGFloat corner_inset = edge_inset + corner_radius;
+  if (frame.size.width <= 2.0 * corner_inset
+      || frame.size.height <= 2.0 * corner_inset) {
+    return NULL;
+  }
+
+  CGRect hole_rects[2] = {
+    CGRectInset(frame, edge_inset, corner_inset),
+    CGRectInset(frame, corner_inset, edge_inset),
+  };
+  CFTypeRef hole_region = NULL;
+  if (CGSNewRegionWithRectList(hole_rects, 2, &hole_region) != kCGErrorSuccess
+      || !hole_region) {
+    return NULL;
+  }
+  CFTypeRef ring_region = NULL;
+  if (CGSDiffRegion(frame_region, hole_region, &ring_region)
+      != kCGErrorSuccess) {
+    ring_region = NULL;
+  }
+  CFRelease(hole_region);
+  return ring_region;
+}
+
 void border_create_window(struct border* border, CGRect frame, bool unmanaged, bool hidpi) {
   pthread_mutex_lock(&border->mutex);
   int cid = border->cid;
@@ -616,6 +658,8 @@ bool border_update_internal(struct border* border, struct settings* settings) {
                          border->is_proxy,
                          settings->hidpi  );
     if (!border->wid || !border->context) return false;
+    // A new window is a full rectangle; set its ring shape below.
+    if (!border->is_proxy) border->frame = CGRectNull;
   }
 
   // Focus is not committed until its helper has actually reached the target
@@ -657,11 +701,19 @@ bool border_update_internal(struct border* border, struct settings* settings) {
       goto update_cleanup;
     }
     window_frozen = true;
+    CFTypeRef ring_region = border->is_proxy
+                            ? NULL
+                            : border_create_ring_region(border,
+                                                        frame,
+                                                        frame_region,
+                                                        settings);
     CGError shape_error = SLSSetWindowShape(border->cid,
                                             border->wid,
                                             border->origin.x,
                                             border->origin.y,
-                                            frame_region);
+                                            ring_region ? ring_region
+                                                        : frame_region);
+    if (ring_region) CFRelease(ring_region);
     CFRelease(frame_region);
     if (shape_error != kCGErrorSuccess) goto update_cleanup;
 
