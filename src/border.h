@@ -141,6 +141,12 @@ struct border {
   struct adaptive_color_switch_confirmation adaptive_color_confirmation;
 
   struct settings setting_override;
+
+  // Rules per application: the process name of the window's owner, and the
+  // settings with that application's rules applied (see app_rules.h).
+  char app_name[256];
+  bool app_rule_enabled;
+  struct settings app_settings;
 };
 
 struct border* border_create();

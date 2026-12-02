@@ -3,6 +3,7 @@
 #include "border.h"
 #include "hashtable.h"
 #include "mode_options.h"
+#include "app_rules.h"
 #include <errno.h>
 #include <math.h>
 #include <stdarg.h>
@@ -544,6 +545,27 @@ static uint32_t parse_settings_internal(struct settings* settings,
         }
       }
     }
+    else if (strncmp(arguments[i], APP_OPTION_PREFIX,
+                     strlen(APP_OPTION_PREFIX)) == 0) {
+      // app:<name>:<option> is only checked here; the message handler stores
+      // it and applies it to the windows of that application.
+      char app[APP_NAME_MAX];
+      const char* option = NULL;
+      if (!global_controls) {
+        // not for a single window
+      } else if (!app_option_split(arguments[i], app, sizeof(app), &option)) {
+        parse_warn('?', "Invalid application rule '%s' (expected "
+                   "app:<name>:<option>)", arguments[i]);
+      } else if (!mode_option_is_allowed(option)) {
+        parse_warn('?', "'%s' cannot be set per application", option);
+      } else {
+        struct settings check = *settings;
+        char* inner = (char*)option;
+        if (parse_settings_internal(&check, 1, &inner, true)) {
+          update_mask |= BORDER_UPDATE_MASK_SETTING;
+        }
+      }
+    }
     else if (strcmp(arguments[i], "reset") == 0) {
       // Resetting to the defaults happens in the message handler, which owns
       // the default settings and the per-window overrides.
@@ -601,6 +623,11 @@ bool parse_settings_contains_global_control(int count, char** arguments) {
     bool enabled = false;
     if (arguments[i] && strcmp(arguments[i], "reset") == 0) return true;
     if (mode_option_split(arguments[i], NULL, NULL)) return true;
+    if (arguments[i]
+        && strncmp(arguments[i], APP_OPTION_PREFIX,
+                   strlen(APP_OPTION_PREFIX)) == 0) {
+      return true;
+    }
     if (active_only_parse_argument(arguments[i], &enabled)) return true;
     if (arguments[i]
         && str_starts_with(arguments[i], "adaptive_color=")) return true;

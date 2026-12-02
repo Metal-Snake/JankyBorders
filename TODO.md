@@ -2,8 +2,6 @@
 
 ## Features
 
-- [ ] **Rules per application**: sections such as `[app Terminal]` in a theme, applied to
-  the windows of that application (same pattern as `[dark]`/`[light]`).
 - [ ] **`borders flash`**: let the active border light up briefly, for scripts such as
   `make && borders flash`.
 - [ ] **Focus transition**: fade the border in/out (window alpha, no redraw) or blend the

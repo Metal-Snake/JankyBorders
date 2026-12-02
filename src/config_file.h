@@ -27,6 +27,7 @@ enum config_section {
   CONFIG_SECTION_NONE,            // before any section header
   CONFIG_SECTION_DARK,            // after [dark]
   CONFIG_SECTION_LIGHT,           // after [light]
+  CONFIG_SECTION_APP,             // after [app <name>, <name>]
   CONFIG_SECTION_UNKNOWN,         // after an unknown [header]
   CONFIG_SECTION_UNKNOWN_HEADER,  // the unknown header line itself
 };
@@ -35,6 +36,9 @@ struct config_line {
   char* text;       // points into the buffer passed to config_text_split
   int line_number;  // 1-based line number in the file
   enum config_section section;
+  // For CONFIG_SECTION_APP: the application names of the section, separated
+  // by commas (points into the buffer).
+  const char* section_names;
 };
 
 // True when the line (ignoring leading blanks) is a comment.
@@ -124,6 +128,7 @@ static inline int config_text_split_checked(char* text,
   int count = 0;
   int line_number = 0;
   enum config_section section = CONFIG_SECTION_NONE;
+  const char* section_names = NULL;
   char* cursor = text;
   while (cursor && count < max_lines) {
     line_number++;
@@ -156,6 +161,18 @@ static inline int config_text_split_checked(char* text,
         section = CONFIG_SECTION_LIGHT;
         continue;
       }
+      // [app Terminal, iTerm2]
+      if (strncmp(line, "[app ", 5) == 0) {
+        char* names = line + 5;
+        line[length - 1] = '\0';
+        while (*names == ' ' || *names == '\t') names++;
+        if (*names) {
+          section = CONFIG_SECTION_APP;
+          section_names = names;
+          continue;
+        }
+        line[length - 1] = ']';
+      }
       section = CONFIG_SECTION_UNKNOWN;
       lines[count].text = line;
       lines[count].line_number = line_number;
@@ -175,6 +192,8 @@ static inline int config_text_split_checked(char* text,
     lines[count].text = line;
     lines[count].line_number = line_number;
     lines[count].section = section;
+    lines[count].section_names =
+        section == CONFIG_SECTION_APP ? section_names : NULL;
     count++;
   }
   // Anything left that is not empty or a comment was cut off.

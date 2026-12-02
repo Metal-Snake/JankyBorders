@@ -203,6 +203,19 @@ borders apply\-to=1234 active_color=0xffff0000 gives window 1234 a red
 border.\& Tools like yabai can report the window id.\&
 .PP
 .RE
+\fBapp:\fR\fI<name>\fR\fB:\fR\fI<option>\fR
+.RS 4
+Sets an option only for the windows of one application, e.\&g.\&
+app:Terminal:active_color=0xffff3b30.\& \fI<name>\fR is the process name, the
+same as in \fBblacklist\fR.\& The same options as for the dark and light mode
+can be set.\& A rule for an application comes after the settings for all
+windows and the options of the current mode, and keeps applying when
+those change; \fBapply\-to\fR for a single window comes before it.\& Each
+application keeps one value per option; \fBreset\fR and \fB\-\-theme\fR remove the
+rules.\& In files, use [app <name>] sections instead (see CONFIGURATION
+FILES).\&
+.PP
+.RE
 \fBdark:\fR\fI<option>\fR, \fBlight:\fR\fI<option>\fR
 .RS 4
 Sets an option only for dark or for light mode, e.\&g.\& dark:active_color=0xff89b4fa.\&
@@ -333,6 +346,17 @@ active_color=0xff89b4fa
 [light] 
 .br
 active_color=0xff1e66f5
+.PP
+.RE
+Lines after an \fB[app\fR \fI<name>\fR\fB, .\&.\&.\&]\fR line only apply to the windows of
+those applications (see \fBapp:\fR\fI<name>\fR\fB:\fR\fI<option>\fR).\& Example:
+.PP
+.RS 4
+[app Terminal, iTerm2] 
+.br
+active_color=0xffff3b30 
+.br
+width=12.\&0
 .PP
 .RE
 Unknown sections are reported and their lines ignored.\& A file is read up to

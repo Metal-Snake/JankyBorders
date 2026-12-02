@@ -1,4 +1,5 @@
 #include "windows.h"
+#include "app_rules.h"
 #include "active_only.h"
 #include "adaptive_lifecycle.h"
 #include "edge_sampler.h"
@@ -360,6 +361,37 @@ enum window_tracking_eligibility {
   WINDOW_TRACKING_TRANSIENT,
 };
 
+// The process name of the window's owner (as used by blacklist, whitelist
+// and the rules per application). Returns false when it cannot be read.
+static bool windows_window_app_name(int cid, uint32_t wid,
+                                    char* name, size_t name_size) {
+  int wid_cid = 0;
+  pid_t pid = 0;
+  if (SLSGetWindowOwner(cid, wid, &wid_cid) != kCGErrorSuccess
+      || wid_cid <= 0
+      || SLSConnectionGetPID(wid_cid, &pid) != kCGErrorSuccess
+      || pid <= 0) {
+    return false;
+  }
+  return proc_name(pid, name, (uint32_t)name_size) > 0;
+}
+
+void windows_border_apply_app_rule(struct border* border) {
+  border->app_settings = g_settings;
+  border->app_rule_enabled = app_rules_apply(border->app_name,
+                                             &border->app_settings);
+}
+
+void windows_refresh_app_rules(struct table* windows) {
+  for (int i = 0; i < windows->capacity; ++i) {
+    for (struct bucket* bucket = windows->buckets[i];
+         bucket;
+         bucket = bucket->next) {
+      if (bucket->value) windows_border_apply_app_rule(bucket->value);
+    }
+  }
+}
+
 static enum window_tracking_eligibility windows_window_eligibility(
     int cid,
     uint32_t wid) {
@@ -490,6 +522,9 @@ static bool windows_window_create_internal(struct table* windows,
               return false;
             }
             window_created = true;
+            windows_window_app_name(cid, wid, border->app_name,
+                                    sizeof(border->app_name));
+            windows_border_apply_app_rule(border);
           }
 
           int32_t radius = 0;

@@ -14,6 +14,9 @@ listed in the upstream project.
 
 ### Added
 
+- Rules per application: lines after `[app <name>, ...]` in a theme (or
+  `app:<name>:<option>` on the command line) only apply to the windows of those
+  applications, on top of the settings for all windows and the current mode.
 - Live reload: while borders runs, the active theme is applied again as soon as its file
   is saved (also when an editor saves by replacing the file).
 - Interactive theme list: in a terminal, `borders --theme` shows the themes as a list to

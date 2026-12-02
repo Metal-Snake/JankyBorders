@@ -15,6 +15,11 @@ void windows_window_hide(struct table* windows, uint32_t wid);
 void windows_window_unhide(struct table* windows, uint32_t wid);
 void windows_window_move(struct table* windows, uint32_t wid);
 bool windows_window_create(struct table* windows, uint32_t wid, uint64_t sid);
+// Recomputes the settings of each window from the rules of its application
+// (after the settings for all windows or the rules changed).
+void windows_refresh_app_rules(struct table* windows);
+void windows_border_apply_app_rule(struct border* border);
+
 bool windows_window_destroy(struct table* windows, uint32_t wid, uint64_t sid);
 
 void windows_add_existing_windows(struct table* windows);

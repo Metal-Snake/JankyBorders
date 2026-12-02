@@ -212,7 +212,29 @@ static void test_sections(void) {
   assert(lines[5].section == CONFIG_SECTION_DARK);
 }
 
+static void test_app_sections(void) {
+  char text[] =
+      "width=6\n"
+      "[app Terminal, iTerm2]\n"
+      "active_color=0xffff0000\n"
+      "[dark]\n"
+      "width=4\n"
+      "[app ]\n"
+      "width=9\n";
+  struct config_line lines[8];
+  int count = config_text_split(text, lines, 8);
+  assert(count == 5);
+  assert(lines[1].section == CONFIG_SECTION_APP);
+  assert(strcmp(lines[1].section_names, "Terminal, iTerm2") == 0);
+  assert(lines[2].section == CONFIG_SECTION_DARK);
+  assert(lines[2].section_names == NULL);
+  // "[app ]" without a name is an unknown section
+  assert(lines[3].section == CONFIG_SECTION_UNKNOWN_HEADER);
+  assert(lines[4].section == CONFIG_SECTION_UNKNOWN);
+}
+
 int main(void) {
+  test_app_sections();
   test_command_detection();
   test_sections();
   test_reading_and_scripts();

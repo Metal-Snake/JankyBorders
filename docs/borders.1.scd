@@ -166,6 +166,17 @@ verification boundary.
 	borders apply-to=1234 active_color=0xffff0000 gives window 1234 a red
 	border. Tools like yabai can report the window id.
 
+*app:*_<name>_*:*_<option>_
+	Sets an option only for the windows of one application, e.g.
+	app:Terminal:active_color=0xffff3b30. _<name>_ is the process name, the
+	same as in *blacklist*. The same options as for the dark and light mode
+	can be set. A rule for an application comes after the settings for all
+	windows and the options of the current mode, and keeps applying when
+	those change; *apply-to* for a single window comes before it. Each
+	application keeps one value per option; *reset* and *--theme* remove the
+	rules. In files, use [app <name>] sections instead (see CONFIGURATION
+	FILES).
+
 *dark:*_<option>_, *light:*_<option>_
 	Sets an option only for dark or for light mode, e.g. dark:active_color=0xff89b4fa.
 	borders follows the macOS appearance and switches immediately, also when
@@ -271,6 +282,13 @@ both. Example:
 	active_color=0xff89b4fa ++
 	[light] ++
 	active_color=0xff1e66f5
+
+Lines after an *[app* _<name>_*, ...]* line only apply to the windows of
+those applications (see *app:*_<name>_*:*_<option>_). Example:
+
+	\[app Terminal, iTerm2] ++
+	active_color=0xffff3b30 ++
+	width=12.0
 
 Unknown sections are reported and their lines ignored. A file is read up to
 64 KB and 1024 options; options beyond that are reported and ignored.

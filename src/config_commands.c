@@ -2,6 +2,7 @@
 #include "config_file.h"
 #include "config_convert.h"
 #include "mode_options.h"
+#include "app_rules.h"
 #include "theme_list.h"
 #include "theme_picker.h"
 #include "mach.h"
@@ -43,8 +44,8 @@ static char* config_line_argument(const struct config_line* line,
 
   if (line->section == CONFIG_SECTION_UNKNOWN_HEADER) {
     if (!g_parse_quiet) {
-      printf("[?] Borders: %s: unknown section '%s' (only [dark] and [light] "
-             "exist), its options are ignored\n", location, line->text);
+      printf("[?] Borders: %s: unknown section '%s' (only [dark], [light] and "
+             "[app <name>] exist), its options are ignored\n", location, line->text);
     }
     return NULL;
   }
@@ -82,6 +83,59 @@ static char* config_line_argument(const struct config_line* line,
   return argument;
 }
 
+// Adds argument to the growing list; frees it when the list cannot grow.
+static bool config_add_argument(char*** list, int* count, int* capacity,
+                                char* argument) {
+  if (*count == *capacity) {
+    int new_capacity = *capacity ? *capacity * 2 : 32;
+    char** grown = realloc(*list, (size_t)new_capacity * sizeof(char*));
+    if (!grown) {
+      free(argument);
+      return false;
+    }
+    *list = grown;
+    *capacity = new_capacity;
+  }
+  (*list)[(*count)++] = argument;
+  return true;
+}
+
+// A line in an [app ...] section becomes "app:<name>:<option>" for each
+// application of the section; each is checked like any option.
+static void config_app_line_arguments(const struct config_line* line,
+                                      const char* path,
+                                      struct settings* settings,
+                                      char*** list, int* count,
+                                      int* capacity) {
+  char location[PATH_MAX + 16];
+  config_location(location, sizeof(location), path, line->line_number);
+  const char* cursor = line->section_names;
+  while (cursor && *cursor) {
+    const char* comma = strchr(cursor, ',');
+    const char* end = comma ? comma : cursor + strlen(cursor);
+    while (cursor < end && (*cursor == ' ' || *cursor == '\t')) cursor++;
+    const char* name_end = end;
+    while (name_end > cursor && (name_end[-1] == ' ' || name_end[-1] == '\t')) {
+      name_end--;
+    }
+    size_t name_length = (size_t)(name_end - cursor);
+    if (name_length) {
+      size_t size = strlen(APP_OPTION_PREFIX) + name_length + 1
+                    + strlen(line->text) + 1;
+      char* argument = malloc(size);
+      if (!argument) return;
+      snprintf(argument, size, "%s%.*s:%s", APP_OPTION_PREFIX,
+               (int)name_length, cursor, line->text);
+      g_parse_warning_context = location;
+      uint32_t mask = parse_settings(settings, 1, &argument);
+      g_parse_warning_context = NULL;
+      if (mask) config_add_argument(list, count, capacity, argument);
+      else free(argument);
+    }
+    cursor = comma ? comma + 1 : end;
+  }
+}
+
 int config_collect_options(const char* path,
                            const char* text,
                            char*** arguments) {
@@ -103,12 +157,20 @@ int config_collect_options(const char* path,
            name ? name + 1 : path, CONFIG_FILE_MAX_LINES);
   }
 
-  char** collected = calloc((size_t)count + 1, sizeof(char*));
+  char** collected = NULL;
   int collected_count = 0;
+  int capacity = 0;
   struct settings check_settings = g_settings;
-  for (int i = 0; collected && i < count; ++i) {
+  for (int i = 0; i < count; ++i) {
+    if (lines[i].section == CONFIG_SECTION_APP) {
+      config_app_line_arguments(&lines[i], path, &check_settings, &collected,
+                                &collected_count, &capacity);
+      continue;
+    }
     char* argument = config_line_argument(&lines[i], path, &check_settings);
-    if (argument) collected[collected_count++] = argument;
+    if (argument) {
+      config_add_argument(&collected, &collected_count, &capacity, argument);
+    }
   }
   free(lines);
   free(copy);

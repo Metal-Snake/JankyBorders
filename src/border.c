@@ -26,9 +26,11 @@ static uint32_t border_interpolate_color(uint32_t first,
 
 struct settings* border_get_settings(struct border* border) {
   assert(pthread_main_np() != 0);
-  return border->setting_override.enabled
-         ? &border->setting_override
-         : &g_settings;
+  // apply-to for this window, then a rule for its application, then the
+  // settings for all windows.
+  if (border->setting_override.enabled) return &border->setting_override;
+  if (border->app_rule_enabled) return &border->app_settings;
+  return &g_settings;
 }
 
 static void border_fill_adaptive_colors(

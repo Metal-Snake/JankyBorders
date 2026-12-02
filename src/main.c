@@ -15,6 +15,7 @@
 #include "config_convert.h"
 #include "appearance.h"
 #include "mode_options.h"
+#include "app_rules.h"
 #include "file_watch.h"
 #include <stdio.h>
 #include <dlfcn.h>
@@ -136,6 +137,7 @@ static uint32_t settings_apply_global(int count,
     for (int mode = 0; mode < APPEARANCE_MODE_COUNT; ++mode) {
       mode_options_clear(&g_mode_options[mode]);
     }
+    app_rules_clear();
     // Per-window settings (apply-to) belong to the previous appearance.
     for (int i = 0; i < g_windows.capacity; ++i) {
       for (struct bucket* bucket = g_windows.buckets[i];
@@ -154,7 +156,18 @@ static uint32_t settings_apply_global(int count,
   for (int i = first_option; i < count; ++i) {
     enum appearance_mode mode;
     const char* option = NULL;
-    if (mode_option_split(arguments[i], &mode, &option)) {
+    char app[APP_NAME_MAX];
+    const char* app_option = NULL;
+    if (app_option_split(arguments[i], app, sizeof(app), &app_option)) {
+      // Store a valid rule for the application; the windows get it below.
+      struct settings check = base;
+      g_parse_quiet = true;
+      bool valid = parse_settings(&check, 1, &arguments[i]) != 0;
+      g_parse_quiet = quiet;
+      if (valid && app_rules_add(app, app_option)) {
+        mask |= BORDER_UPDATE_MASK_ALL;
+      }
+    } else if (mode_option_split(arguments[i], &mode, &option)) {
       // Store a valid mode option (one value per key); it takes effect
       // below when its mode is active, otherwise on the next switch.
       struct settings check = base;
@@ -205,6 +218,7 @@ static void appearance_apply_current(void) {
   bool recreate = (settings.border_style == BORDER_STYLE_NONE)
                   != (g_settings.border_style == BORDER_STYLE_NONE);
   g_settings = settings;
+  windows_refresh_app_rules(&g_windows);
   if (recreate) {
     windows_recreate_all_borders(&g_windows);
     events_schedule_space_refresh();
@@ -284,6 +298,8 @@ static void apply_arguments(int argument_count, char** arguments) {
 
   {
     g_settings = settings;
+    // The rules per application build on the settings for all windows.
+    windows_refresh_app_rules(&g_windows);
     for (int i = 0; i < g_windows.capacity; ++i) {
       struct bucket* bucket = g_windows.buckets[i];
       while (bucket) {

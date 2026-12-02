@@ -108,6 +108,16 @@ inactive_color=0x55ccd0da
 ```
 On the command line, the same is written as `dark:active_color=...` or
 `light:active_color=...`.
+
+Rules per application work the same way: lines after `[app <name>]` only
+apply to the windows of that application (several names separated by
+commas). The name is the process name, as in `blacklist`:
+```
+[app Terminal, iTerm2]
+active_color=0xffff3b30
+width=12.0
+```
+On the command line: `borders app:Terminal:active_color=0xffff3b30`.
 Shell scripts in the upstream format (files that call `borders` themselves)
 are never run. borders converts them into option lists instead: in place
 with the original kept as `<file>.bak` (`--theme`, or `--file` with `keep`),

@@ -9,6 +9,7 @@
 #include "misc/helpers.h"
 #include "parse.h"
 #include "mode_options.h"
+#include "app_rules.h"
 
 bool g_blacklist_enabled = false;
 struct table g_blacklist;
@@ -359,6 +360,50 @@ static void test_filter_scope(void) {
   assert(!mode_option_same_key("active_color=0x1", "inactive_color=0x1"));
   mode_options_clear(&list);
   assert(list.count == 0 && !list.options);
+
+  // app:<name>:<option>: checked by the parser, stored by the handler.
+  char app_name[APP_NAME_MAX];
+  const char* app_option = NULL;
+  assert(app_option_split("app:Google Chrome:width=3", app_name,
+                          sizeof(app_name), &app_option));
+  assert(strcmp(app_name, "Google Chrome") == 0);
+  assert(strcmp(app_option, "width=3") == 0);
+  assert(!app_option_split("app::width=3", app_name, sizeof(app_name),
+                           &app_option));
+  assert(!app_option_split("app:Terminal", app_name, sizeof(app_name),
+                           &app_option));
+  assert(!app_option_split("app:Terminal:", app_name, sizeof(app_name),
+                           &app_option));
+  assert(!app_option_split("width=3", app_name, sizeof(app_name),
+                           &app_option));
+
+  struct settings app_check = { .border_width = 4.f };
+  char* app_valid[] = { "app:Terminal:width=7",
+                        "app:Safari:active_color=0xff112233" };
+  assert(parse_settings(&app_check, 2, app_valid)
+         == BORDER_UPDATE_MASK_SETTING);
+  assert(app_check.border_width == 4.f);
+  char* app_invalid[] = { "app:Terminal:width=abc",
+                          "app:Terminal:blacklist=Safari", "app::width=3" };
+  assert(parse_settings(&app_check, 3, app_invalid) == 0);
+  char* app_override[] = { "app:Terminal:width=7", "apply-to=42" };
+  assert(parse_settings_contains_global_control(2, app_override));
+  assert(!parse_settings_scope_is_valid(2, app_override));
+
+  // Stored rules: one value per option, applied on top of settings.
+  struct settings app_settings = { .border_width = 4.f };
+  assert(!app_rules_apply("Terminal", &app_settings));
+  assert(app_rules_add("Terminal", "width=7"));
+  assert(app_rules_add("Terminal", "width=9"));
+  assert(app_rules_add("Safari", "width=2"));
+  assert(app_rules_apply("Terminal", &app_settings));
+  assert(app_settings.border_width == 9.f);
+  assert(!app_rules_apply("Finder", &app_settings));
+  assert(!app_rules_apply("", &app_settings));
+  app_rules_clear();
+  struct settings after_clear = { .border_width = 4.f };
+  assert(!app_rules_apply("Terminal", &after_clear));
+  assert(after_clear.border_width == 4.f);
 
   char* active_only_override[] = { "active_only=on", "apply-to=42" };
   assert(parse_settings_contains_global_control(2, active_only_override));
