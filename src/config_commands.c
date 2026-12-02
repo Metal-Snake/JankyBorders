@@ -395,6 +395,27 @@ bool config_remembered_file(char* path, size_t path_size) {
   return true;
 }
 
+bool config_settings_file(char* path, size_t path_size) {
+  char themes_directory[PATH_MAX];
+  return config_theme_paths(themes_directory, sizeof(themes_directory), path,
+                            path_size);
+}
+
+bool config_active_file(char* path, size_t path_size) {
+  char themes_directory[PATH_MAX];
+  char settings_file[PATH_MAX];
+  char reference[PATH_MAX];
+  if (config_theme_paths(themes_directory, sizeof(themes_directory),
+                         settings_file, sizeof(settings_file))
+      && config_read_theme(settings_file, reference, sizeof(reference), false)
+      && config_theme_reference_path(reference, themes_directory, path,
+                                     path_size)
+      && file_exists(path)) {
+    return true;
+  }
+  return find_config_file(path, path_size, "borders", "bordersrc");
+}
+
 // Adds the themes in directory (and its subfolders, up to a few levels) to
 // names; prefix is the folder part of the names, e.g. "hacker/".
 static void config_collect_theme_names(const char* directory,

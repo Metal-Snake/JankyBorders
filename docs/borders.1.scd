@@ -303,7 +303,10 @@ changed. Backups (files ending in .bak) are not listed as themes.
 path, otherwise $HOME/.config/borders.
 
 _<config>/themes/_
-	Your themes: configuration files for *--theme* _<name>_. Subfolders
+	Your themes: configuration files for *--theme* _<name>_. While borders
+	runs, the active theme (or the bordersrc in use) is applied again as soon
+	as its file is saved, so it can be tuned in an editor; options set later
+	on the command line are reset by that. Subfolders
 	group them; a theme in _themes/hacker/gibson_ is called _hacker/gibson_.
 	Hidden files and folders and backups (ending in .bak) are skipped.
 

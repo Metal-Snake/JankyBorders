@@ -371,7 +371,10 @@ path, otherwise $HOME/.\&config/borders.\&
 .PP
 \fI<config>/themes/\fR
 .RS 4
-Your themes: configuration files for \fB\-\-theme\fR \fI<name>\fR.\& Subfolders
+Your themes: configuration files for \fB\-\-theme\fR \fI<name>\fR.\& While borders
+runs, the active theme (or the bordersrc in use) is applied again as soon
+as its file is saved, so it can be tuned in an editor; options set later
+on the command line are reset by that.\& Subfolders
 group them; a theme in \fIthemes/hacker/gibson\fR is called \fIhacker/gibson\fR.\&
 Hidden files and folders and backups (ending in .\&bak) are skipped.\&
 .PP

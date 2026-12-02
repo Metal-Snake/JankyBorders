@@ -2,8 +2,6 @@
 
 ## Features
 
-- [ ] **Reload the active theme live**: watch the active theme file and apply it again
-  when it is saved, so colours can be tuned without `borders --theme` each time.
 - [ ] **Rules per application**: sections such as `[app Terminal]` in a theme, applied to
   the windows of that application (same pattern as `[dark]`/`[light]`).
 - [ ] **`borders flash`**: let the active border light up briefly, for scripts such as

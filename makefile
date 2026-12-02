@@ -1,4 +1,4 @@
-FILES = src/main.c src/parse.c src/mach.c src/hashtable.c src/events.c src/windows.c src/border.c src/animation.c src/config_commands.c src/screen_capture.c src/adaptive_color.c src/edge_sampler.m src/space_bridge.m src/workspace_events.m src/appearance.m src/theme_picker.c
+FILES = src/main.c src/parse.c src/mach.c src/hashtable.c src/events.c src/windows.c src/border.c src/animation.c src/config_commands.c src/screen_capture.c src/adaptive_color.c src/edge_sampler.m src/space_bridge.m src/workspace_events.m src/appearance.m src/theme_picker.c src/file_watch.c
 HEADERS = $(wildcard src/*.h src/misc/*.h)
 LIBS = -framework AppKit -framework CoreVideo -framework ScreenCaptureKit -F/System/Library/PrivateFrameworks/ -framework SkyLight -lncurses
 SAFETY_TEST_FILES = tests/safety_tests.c src/parse.c src/mach.c src/hashtable.c
@@ -34,6 +34,8 @@ test: | bin
 	./bin/config_convert_test
 	clang -std=c99 -Wall -Wextra -Werror -O0 -g tests/theme_list_test.c -o bin/theme_list_test
 	./bin/theme_list_test
+	clang -std=c99 -Wall -Wextra -Werror -O0 -g tests/file_watch_test.c src/file_watch.c -framework CoreFoundation -o bin/file_watch_test
+	./bin/file_watch_test
 	clang -std=c99 -Wall -Wextra -O0 -g -ffunction-sections tests/color_style_test.c src/hashtable.c -Wl,-dead_strip $(LIBS) -o bin/color_style_test
 	./bin/color_style_test
 	clang -std=c99 -Wall -Wextra -O0 -g tests/config_path_test.c -o bin/config_path_test
@@ -70,6 +72,8 @@ test-sanitize: | bin
 	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ./bin/config_convert_test_sanitize
 	clang -std=c99 -Wall -Wextra -O1 -g $(SANITIZER_FLAGS) tests/theme_list_test.c -o bin/theme_list_test_sanitize
 	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ./bin/theme_list_test_sanitize
+	clang -std=c99 -Wall -Wextra -O1 -g $(SANITIZER_FLAGS) tests/file_watch_test.c src/file_watch.c -framework CoreFoundation -o bin/file_watch_test_sanitize
+	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ./bin/file_watch_test_sanitize
 	clang -std=c99 -Wall -Wextra -Werror -O1 -g $(SANITIZER_FLAGS) tests/test_active_only.c -o bin/test_active_only_sanitize
 	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ./bin/test_active_only_sanitize
 	clang -std=c99 -Wall -Wextra -Werror -O1 -g $(SANITIZER_FLAGS) tests/window_policy_test.c -o bin/window_policy_test_sanitize

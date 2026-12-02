@@ -15,6 +15,7 @@
 #include "config_convert.h"
 #include "appearance.h"
 #include "mode_options.h"
+#include "file_watch.h"
 #include <stdio.h>
 #include <dlfcn.h>
 
@@ -218,14 +219,21 @@ static void appearance_changed(void) {
   DELAY_ASYNC_EXEC_ON_MAIN_THREAD(300000, appearance_apply_current();)
 }
 
+static void apply_arguments(int argument_count, char** arguments);
+
 static void message_handler(void* data, uint32_t len) {
   char** arguments = NULL;
   int argument_count = 0;
   if (!mach_decode_arguments(data, len, &arguments, &argument_count)) return;
+  apply_arguments(argument_count, arguments);
+  free(arguments);
+}
 
+// Applies options to the running service, as sent by a borders command or
+// by a reload of the active theme file.
+static void apply_arguments(int argument_count, char** arguments) {
   if (!parse_settings_scope_is_valid(argument_count, arguments)) {
     printf("[?] Borders: process-wide settings cannot be applied to one window\n");
-    free(arguments);
     return;
   }
 
@@ -244,7 +252,6 @@ static void message_handler(void* data, uint32_t len) {
       border->needs_redraw = true;
       border_update(border, true);
     }
-    free(arguments);
     return;
   }
 
@@ -301,7 +308,6 @@ static void message_handler(void* data, uint32_t len) {
     }
   }
 
-  free(arguments);
 
   if (update_mask & BORDER_UPDATE_MASK_ADAPTIVE) {
     windows_adaptive_mode_changed(&g_windows,
@@ -322,6 +328,78 @@ static void message_handler(void* data, uint32_t len) {
   } else if (update_mask & BORDER_UPDATE_MASK_INACTIVE) {
     windows_update_inactive(&g_windows);
   }
+}
+
+// Live reload of the active theme: the service watches the config file (to
+// notice a different theme) and the active theme file, and applies the
+// theme again when its file is saved.
+static struct file_watch* g_config_watch = NULL;
+static struct file_watch* g_theme_watch = NULL;
+static char g_watched_theme[PATH_MAX];
+
+static void theme_file_changed(void* context) {
+  (void)context;
+  char* text = config_file_read(g_watched_theme, NULL);
+  if (!text) {
+    printf("[!] Borders: cannot reload %s\n", g_watched_theme);
+    return;
+  }
+  const char* name = strrchr(g_watched_theme, '/');
+  name = name ? name + 1 : g_watched_theme;
+  if (config_text_is_script(text)) {
+    char error[256];
+    char* converted = config_convert_script(text, name, error, sizeof(error));
+    free(text);
+    if (!converted) {
+      printf("[!] Borders: cannot reload %s (%s)\n", g_watched_theme, error);
+      return;
+    }
+    text = converted;
+  }
+
+  char** options = NULL;
+  int option_count = config_collect_options(g_watched_theme, text, &options);
+  free(text);
+  char** arguments = calloc((size_t)option_count + 1, sizeof(char*));
+  if (arguments) {
+    arguments[0] = "reset";
+    for (int i = 0; i < option_count; ++i) arguments[i + 1] = options[i];
+    // Warnings were printed while collecting; do not repeat them.
+    g_parse_quiet = true;
+    apply_arguments(option_count + 1, arguments);
+    g_parse_quiet = false;
+    printf("[i] Borders: reloaded %s\n", g_watched_theme);
+  }
+  free(arguments);
+  config_free_options(options, option_count);
+}
+
+// Watches the file the appearance currently comes from, if it changed.
+static void theme_watch_update(void) {
+  char path[PATH_MAX];
+  if (!config_active_file(path, sizeof(path))) path[0] = '\0';
+  if (strcmp(path, g_watched_theme) == 0) return;
+
+  file_watch_stop(g_theme_watch);
+  g_theme_watch = NULL;
+  snprintf(g_watched_theme, sizeof(g_watched_theme), "%s", path);
+  if (path[0]) {
+    g_theme_watch = file_watch_start(path, theme_file_changed, NULL);
+  }
+}
+
+static void config_file_changed(void* context) {
+  (void)context;
+  theme_watch_update();
+}
+
+static void reload_watch_start(void) {
+  char settings_file[PATH_MAX];
+  if (config_settings_file(settings_file, sizeof(settings_file))) {
+    g_config_watch = file_watch_start(settings_file, config_file_changed,
+                                      NULL);
+  }
+  theme_watch_update();
 }
 
 static int screen_capture_command(const char* option) {
@@ -607,6 +685,7 @@ int main(int argc, char** argv) {
     error("[!] Borders: Failed to start command server\n");
   }
   appearance_observe(appearance_changed);
+  reload_watch_start();
 
   #ifdef _YABAI_INTEGRATION
   yabai_register_mach_port(&g_windows);

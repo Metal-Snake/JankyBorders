@@ -133,6 +133,9 @@ Enter keeps it, Esc goes back. `--no-preview` (or `theme_preview=off` in the
 config file) applies a theme only on Enter. A theme in a subfolder is named
 with its folder, e.g. `borders --theme hacker/gibson`.
 
+While borders runs, saving the active theme file applies it again at once, so
+colours can be tuned in an editor without running `borders --theme` each time.
+
 Put configuration files into `$HOME/.config/borders/themes` (or
 `$XDG_CONFIG_HOME/borders/themes`) and switch between them at any time:
 ```bash

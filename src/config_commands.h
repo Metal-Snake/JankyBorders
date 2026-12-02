@@ -55,6 +55,13 @@ bool config_file_import_option(const char* argument,
 int config_command_theme(const char* name, int import_override,
                          int preview_mode);
 
+// Path of <config>/borders/config, the settings file of borders itself.
+bool config_settings_file(char* path, size_t path_size);
+
+// The file the appearance currently comes from: the theme set in the config
+// file if its file exists, otherwise the deprecated bordersrc. No output.
+bool config_active_file(char* path, size_t path_size);
+
 // The file to use at start-up: the theme set in <config>/borders/config, if
 // there is one and its file exists. Warns about a missing theme file and
 // about unknown lines in the settings file.

@@ -14,6 +14,8 @@ listed in the upstream project.
 
 ### Added
 
+- Live reload: while borders runs, the active theme is applied again as soon as its file
+  is saved (also when an editor saves by replacing the file).
 - Interactive theme list: in a terminal, `borders --theme` shows the themes as a list to
   move through with the arrow keys, with a live preview of the selected theme; Enter
   keeps it, Esc restores the previous one. `--no-preview` or `theme_preview=off` turn the
