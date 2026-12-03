@@ -12,6 +12,14 @@ listed in the upstream project.
 
 ## [Unreleased]
 
+### Fixed
+
+- The man page sends bug reports to this fork's issue tracker instead of
+  upstream's, and the README no longer links to the upstream wiki; the man
+  page (`man borders`) is the full reference.
+- README and man page no longer claim that borders never uses the
+  accessibility API.
+
 ## [2.2.0] - 2026-12-02
 
 ### Added

@@ -20,14 +20,14 @@ JankyBorders - A window border system for macOS
 
 # DESCRIPTION
 
-*JankyBorders* is a lightweight tool designed to add colored borders to
-user windows on macOS 14.0+. It enhances the user experience by visually
-highlighting the currently focused window without relying on the accessibility
-API, thereby being faster than comparable tools.
+*JankyBorders* draws colored borders around the windows on macOS 14 and
+newer, so the focused window is easy to spot. It talks to the window server
+directly and is therefore faster than tools built on the accessibility API
+alone. With the Accessibility permission, it also uses that API to find the
+focused window more reliably (see *ax_focus*) and to hide the border of a
+closing window at once.
 
-The upstream project targets macOS 14.0 and newer. Changes in this fork are
-validated on macOS 26.5.2; earlier releases are outside this fork's current
-verification boundary.
+This fork is tested on macOS 27.
 
 # OPTIONS
 
@@ -451,8 +451,9 @@ _<config>/bordersrc_
 
 # BUGS
 
-Report them at https://github.com/FelixKratz/JankyBorders/issues.
+Report them at https://github.com/Metal-Snake/JankyBorders/issues.
 
-# MAINTAINERS
+# AUTHORS
 
-Felix Kratz <felix.kratz@tu-dortmund.de>
+This fork is maintained by Metal-Snake (https://github.com/Metal-Snake/JankyBorders).
+JankyBorders was created by Felix Kratz (https://github.com/FelixKratz/JankyBorders).
