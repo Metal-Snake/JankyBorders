@@ -101,10 +101,23 @@ test-thread: | bin
 	clang -std=c99 -Wall -Wextra -Werror -O1 -g $(THREAD_SANITIZER_FLAGS) tests/adaptive_lifecycle_test.c -o bin/adaptive_lifecycle_test_tsan
 	TSAN_OPTIONS=halt_on_error=1 ./bin/adaptive_lifecycle_test_tsan
 
+# The man page is written in docs/borders.1.scd (scdoc). make docs renders
+# it as roff for man and as Markdown for reading on GitHub; commit both.
+# Needs scdoc and pandoc (brew install scdoc pandoc).
+docs: docs/borders.1 docs/borders.md
+
+docs/borders.1: docs/borders.1.scd
+	scdoc < $< > $@.tmp && mv $@.tmp $@
+
+docs/borders.md: docs/borders.1
+	{ echo '<!-- Generated from docs/borders.1.scd by "make docs"; do not edit. -->'; \
+	  echo; \
+	  pandoc -f man -t gfm $<; } > $@.tmp && mv $@.tmp $@
+
 bin:
 	mkdir bin
 
 clean:
 	rm -rf bin
 
-.PHONY: all debug warnings asan test test-sanitize test-thread clean
+.PHONY: all docs debug warnings asan test test-sanitize test-thread clean

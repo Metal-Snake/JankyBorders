@@ -12,11 +12,15 @@ listed in the upstream project.
 
 ## [Unreleased]
 
+### Added
+
+- The man page is also available as [docs/borders.md](docs/borders.md), for
+  reading on GitHub; `make docs` renders both forms from the scdoc source.
+
 ### Fixed
 
 - The man page sends bug reports to this fork's issue tracker instead of
-  upstream's, and the README no longer links to the upstream wiki; the man
-  page (`man borders`) is the full reference.
+  upstream's, and the README no longer links to the upstream wiki.
 - README and man page no longer claim that borders never uses the
   accessibility API.
 

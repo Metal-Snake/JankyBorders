@@ -38,7 +38,9 @@ make
 ./bin/borders
 ```
 
-`make test` runs the unit tests. The binary is not installed anywhere; copy or
+`make test` runs the unit tests. The man page is written in
+`docs/borders.1.scd`; `make docs` renders it into `docs/borders.1` and
+`docs/borders.md` (needs `scdoc` and `pandoc`). The binary is not installed anywhere; copy or
 link `bin/borders` to a directory in your `PATH` if you want to start it by
 name.
 
@@ -287,6 +289,6 @@ man page describes the modes and the screen-recording permission they need
 ## Documentation
 
 `man borders` describes every option and command; it is installed with the
-Homebrew formula. Its source, [docs/borders.1.scd](docs/borders.1.scd), is
-readable as plain text. Report problems at
+Homebrew formula. The same text is in [docs/borders.md](docs/borders.md)
+for reading on GitHub. Report problems at
 [Metal-Snake/JankyBorders/issues](https://github.com/Metal-Snake/JankyBorders/issues).
