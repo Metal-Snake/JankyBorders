@@ -186,30 +186,40 @@ A theme file with every option at its default value; copy what you need.
 # Shape of the border: round (follows each window's corner radius),
 # uniform (always 9 pt), square, or none (hides all borders).
 style=round
+
 # square only: on fills the gaps at rounded window corners.
 corner_fill=off
+
 # Where the border lies: center (half over the window edge), inside,
 # outside, legacy (like upstream JankyBorders) or auto.
 position=center
+
 # below or above the window.
 order=below
+
 # Width in points.
 width=4.0
+
 # Colours as 0xAARRGGBB. Also possible: one per edge
 # (0xTOP,0xRIGHT,0xBOTTOM,0xLEFT), gradient(top_left=A,bottom_right=B),
 # gradient(top=A,B,C,bottom=D) with up to eight colours,
 # gradient(angle=135,A,B,C), and glow(...) around any of these.
 active_color=0xffe1e3e4
 inactive_color=0x00000000
+
 # Fill behind the window (no gradients); only drawn with order=below.
 background_color=0x00000000
+
 # Retina resolution: on or off.
 hidpi=off
+
 # on: only the focused window gets a border.
 active_only=off
+
 # Use the accessibility API to find the focused window. on by default
 # when borders has the accessibility permission.
 # ax_focus=on
+
 # Applications without a border, or the only ones with one:
 # blacklist="Safari,kitty"
 # whitelist="Terminal"
@@ -235,13 +245,17 @@ settings of borders itself, here with their defaults:
 # The theme used at start-up, set by "borders theme" and "borders --file":
 # a theme name or an absolute path.
 # theme=builtin/neon
+
 # What "borders --file" does with a file outside the themes folder:
 # keep, copy or move.
 file_import=keep
+
 # The theme list applies the selected theme at once: on or off.
 theme_preview=on
+
 # List and allow the built-in themes: on or off.
 builtin_themes=on
+
 # "borders flash": colour (also gradients and glow), number of blinks (1-20)
 # and length of one blink in ms (50-2000).
 flash_color=0xffffffff
