@@ -1,10 +1,24 @@
 name: CI
 
+# Commits that change only documentation, themes, images or the Homebrew
+# formula start no run: none of these files is built or tested here.
 on:
   push:
     branches:
       - main
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "images/**"
+      - "themes/**"
+      - "packaging/**"
   pull_request:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "images/**"
+      - "themes/**"
+      - "packaging/**"
 
 permissions:
   contents: read
