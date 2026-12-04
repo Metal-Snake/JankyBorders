@@ -12,6 +12,8 @@ listed in the upstream project.
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-04
+
 ### Added
 
 - The service asks for the Accessibility permission at start-up while it is
@@ -183,7 +185,8 @@ listed in the upstream project.
 - Malformed commands from other processes are rejected instead of corrupting the
   settings.
 
-[unreleased]: https://github.com/Metal-Snake/JankyBorders/compare/v2.2.0...HEAD
+[unreleased]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/Metal-Snake/JankyBorders/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Metal-Snake/JankyBorders/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Metal-Snake/JankyBorders/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Metal-Snake/JankyBorders/compare/v1.9.0...v2.0.0
