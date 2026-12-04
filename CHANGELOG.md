@@ -28,6 +28,10 @@ listed in the upstream project.
 
 ### Changed
 
+- `blacklist` and `whitelist` move from the themes to the config file,
+  where a change applies at once; on the command line and in themes they
+  are ignored with a message. Which applications get a border is not part
+  of the appearance, and switching themes reset the lists.
 - `ax_focus` is replaced by `a11y` in the config file and ignored with a
   message, on the command line and in themes. It is not part of the
   appearance, and switching themes reset it. `a11y=off` also stops hiding

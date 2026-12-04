@@ -562,6 +562,16 @@ static bool config_write_theme(const char* settings_file,
   return false;
 }
 
+void config_read_filter(bool blacklist, char* value, size_t size) {
+  value[0] = '\0';
+  char settings_file[PATH_MAX];
+  if (config_settings_file(settings_file, sizeof(settings_file))) {
+    config_read_setting(settings_file,
+                        blacklist ? CONFIG_KEY_BLACKLIST : CONFIG_KEY_WHITELIST,
+                        value, size, false);
+  }
+}
+
 bool config_a11y_enabled(void) {
   char settings_file[PATH_MAX];
   return !config_settings_file(settings_file, sizeof(settings_file))

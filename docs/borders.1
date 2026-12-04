@@ -170,25 +170,12 @@ Since inactive borders are not kept alive in this mode, \fIinactive_color\fR
 has no visible effect.\& The setting can be changed at runtime.\&
 .PP
 .RE
-\fBblacklist=<application_list>\fR
-.RS 4
-The applications specified here are excluded from being bordered.\& For
-example, blacklist="Safari,kitty" excludes Safari and kitty from being
-bordered.\&
-.PP
-.RE
-\fBwhitelist=<application_list>\fR
-.RS 4
-Once this list is populated, only applications listed here are considered
-for receiving a border.\& If the whitelist is empty (default) it is inactive.\&
-.PP
-.RE
 \fBapply\-to=<window_id>\fR
 .RS 4
 Applies the other options of the same invocation only to the window with
 this window server id instead of all windows.\& This only works while an
 instance of \fBborders\fR is running, and only for appearance options
-(process\-wide settings such as filters or \fBreset\fR are rejected).\& Options
+(process\-wide settings such as \fBreset\fR are rejected).\& Options
 sent later without \fBapply\-to\fR still update such a window as well; \fBreset\fR
 and \fBtheme\fR remove these per\-window settings.\& For example,
 borders apply\-to=1234 active_color=0xffff0000 gives window 1234 a red
@@ -199,7 +186,7 @@ border.\& Tools like yabai can report the window id.\&
 .RS 4
 Sets an option only for the windows of one application, e.\&g.\&
 app:Terminal:active_color=0xffff3b30.\& \fI<name>\fR is the process name, the
-same as in \fBblacklist\fR.\& The same options as for the dark and light mode
+same as in \fIblacklist\fR (see FILES).\& The same options as for the dark and light mode
 can be set.\& A rule for an application comes after the settings for all
 windows and the options of the current mode, and keeps applying when
 those change; \fBapply\-to\fR for a single window comes before it.\& Each
@@ -234,7 +221,7 @@ flash is a command and cannot be used in theme files.\&
 \fBreset\fR
 .RS 4
 Resets all options to their defaults before the options that follow it
-are applied, including \fIblacklist\fR, \fIwhitelist\fR, \fIactive_only\fR, the
+are applied, including \fIactive_only\fR, the
 dark and light mode options and the per\-window settings made with
 \fBapply\-to\fR.\& For example, borders reset
 width=3.\&0 leaves a border with the default colors and a width of 3.\&0.\&
@@ -332,9 +319,7 @@ width=12.\&0
 .br
 hidpi=on 
 .br
-active_color=glow(0xff00ffd5) 
-.br
-blacklist="Leader Key,CleanShot"
+active_color=glow(0xff00ffd5)
 .PP
 .RE
 Options can depend on the macOS appearance: lines after a \fB[dark]\fR or
@@ -444,6 +429,20 @@ on).\&
 \fIbuiltin_themes=on|off\fR 
 .br
 Whether the built\-in themes are listed and can be selected (default: on).\&
+.PP
+\fIblacklist=<application_list>\fR 
+.br
+Applications that get no border, e.\&g.\& blacklist="Safari,kitty".\&
+.PP
+\fIwhitelist=<application_list>\fR 
+.br
+When set, only these applications get a border.\& Empty or missing:
+off (default).\&
+.PP
+Both lists are process names separated by commas.\& They replace the
+options of the same name, which are now ignored with a message on the
+command line and in theme files: which applications get a border is not
+part of the appearance, and switching themes reset the lists.\&
 .PP
 \fIa11y=on|off\fR 
 .br

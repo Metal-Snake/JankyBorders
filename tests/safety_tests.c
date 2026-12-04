@@ -266,30 +266,38 @@ static void test_filter_scope(void) {
   assert(table_init(&g_blacklist, 4, hash_string, compare_string));
   assert(table_init(&g_whitelist, 4, hash_string, compare_string));
 
-  struct settings settings = { 0 };
-  char* filter[] = { "blacklist=Safari,Mail" };
-  uint32_t mask = parse_settings(&settings, 1, filter);
-  assert(mask & BORDER_UPDATE_MASK_RECREATE_ALL);
+  // The lists come from the config file (parse_filter_list); as options
+  // on the command line or in a theme they are ignored with a warning.
+  assert(parse_filter_list(true, "Safari,Mail"));
   assert(g_blacklist_enabled);
   assert(table_find(&g_blacklist, "Safari"));
   assert(table_find(&g_blacklist, "Mail"));
+  assert(parse_filter_list(false, ""));
+  assert(!g_whitelist_enabled);
+
+  struct settings settings = { 0 };
+  char* filter[] = { "blacklist=Ghostty" };
+  g_parse_quiet = true;
+  uint32_t mask = parse_settings(&settings, 1, filter);
+  g_parse_quiet = false;
+  assert(mask == 0);
+  assert(table_find(&g_blacklist, "Safari"));
+  assert(!table_find(&g_blacklist, "Ghostty"));
 
   char* override_arguments[] = {
     "blacklist=Ghostty", "width=7", "apply-to=42"
   };
   struct settings override = { .border_width = 4.f };
+  g_parse_quiet = true;
   mask = parse_settings_override(&override, 3, override_arguments);
+  g_parse_quiet = false;
   assert(mask & BORDER_UPDATE_MASK_ALL);
   assert(override.border_width == 7.f);
   assert(override.apply_to == 0);
-  assert(table_find(&g_blacklist, "Safari"));
   assert(!table_find(&g_blacklist, "Ghostty"));
-  assert(parse_settings_contains_global_filter(3, override_arguments));
-  assert(parse_settings_contains_global_control(3, override_arguments));
+  assert(!parse_settings_contains_global_control(3, override_arguments));
   assert(parse_settings_apply_target(3, override_arguments) == 42);
-  assert(!parse_settings_scope_is_valid(3, override_arguments));
-  char* global_arguments[] = { "blacklist=Ghostty", "width=7" };
-  assert(parse_settings_scope_is_valid(2, global_arguments));
+  assert(parse_settings_scope_is_valid(3, override_arguments));
 
   // corner_fill is a per-window drawing option: valid globally and with
   // apply-to, strict on/off values only.

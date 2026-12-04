@@ -160,37 +160,24 @@ This fork is tested on macOS 27.
 > *inactive_color* has no visible effect. The setting can be changed at
 > runtime.
 
-**blacklist=\<application_list\>**
-
-> The applications specified here are excluded from being bordered. For
-> example, blacklist="Safari,kitty" excludes Safari and kitty from being
-> bordered.
-
-**whitelist=\<application_list\>**
-
-> Once this list is populated, only applications listed here are
-> considered for receiving a border. If the whitelist is empty (default)
-> it is inactive.
-
 **apply-to=\<window_id\>**
 
 > Applies the other options of the same invocation only to the window
 > with this window server id instead of all windows. This only works
 > while an instance of **borders** is running, and only for appearance
-> options (process-wide settings such as filters or **reset** are
-> rejected). Options sent later without **apply-to** still update such a
-> window as well; **reset** and **theme** remove these per-window
-> settings. For example, borders apply-to=1234 active_color=0xffff0000
-> gives window 1234 a red border. Tools like yabai can report the window
-> id.
+> options (process-wide settings such as **reset** are rejected).
+> Options sent later without **apply-to** still update such a window as
+> well; **reset** and **theme** remove these per-window settings. For
+> example, borders apply-to=1234 active_color=0xffff0000 gives window
+> 1234 a red border. Tools like yabai can report the window id.
 
 **app:***\<name\>***:***\<option\>*
 
 > Sets an option only for the windows of one application, e.g.
 > app:Terminal:active_color=0xffff3b30. *\<name\>* is the process name,
-> the same as in **blacklist**. The same options as for the dark and
-> light mode can be set. A rule for an application comes after the
-> settings for all windows and the options of the current mode, and
+> the same as in *blacklist* (see FILES). The same options as for the
+> dark and light mode can be set. A rule for an application comes after
+> the settings for all windows and the options of the current mode, and
 > keeps applying when those change; **apply-to** for a single window
 > comes before it. Each application keeps one value per option;
 > **reset** and **theme** remove the rules. In files, use \[app
@@ -222,10 +209,10 @@ This fork is tested on macOS 27.
 **reset**
 
 > Resets all options to their defaults before the options that follow it
-> are applied, including *blacklist*, *whitelist*, *active_only*, the
-> dark and light mode options and the per-window settings made with
-> **apply-to**. For example, borders reset width=3.0 leaves a border
-> with the default colors and a width of 3.0.
+> are applied, including *active_only*, the dark and light mode options
+> and the per-window settings made with **apply-to**. For example,
+> borders reset width=3.0 leaves a border with the default colors and a
+> width of 3.0.
 
 **-f**, **--file** *\<path\>* \[*--keep* \| *--copy* \| *--move*\]
 
@@ -312,8 +299,7 @@ applies it as a whole. **apply-to** is not supported in files. Example:
 > style=round\
 > width=12.0\
 > hidpi=on\
-> active_color=glow(0xff00ffd5)\
-> blacklist="Leader Key,CleanShot"
+> active_color=glow(0xff00ffd5)
 
 Options can depend on the macOS appearance: lines after a **\[dark\]**
 or **\[light\]** line only apply in that mode, lines before the first
@@ -406,6 +392,18 @@ absolute path, otherwise \$HOME/.config/borders.
 > *builtin_themes=on\|off*\
 > Whether the built-in themes are listed and can be selected (default:
 > on).
+>
+> *blacklist=\<application_list\>*\
+> Applications that get no border, e.g. blacklist="Safari,kitty".
+>
+> *whitelist=\<application_list\>*\
+> When set, only these applications get a border. Empty or missing: off
+> (default).
+>
+> Both lists are process names separated by commas. They replace the
+> options of the same name, which are now ignored with a message on the
+> command line and in theme files: which applications get a border is
+> not part of the appearance, and switching themes reset the lists.
 >
 > *a11y=on\|off*\
 > Whether borders uses the accessibility API when it has the

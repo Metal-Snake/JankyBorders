@@ -69,6 +69,13 @@ int config_command_theme(const char* name, int import_override,
 // flash_count, flash_blink_ms); defaults for missing or invalid values.
 void config_read_flash_settings(struct flash_settings* flash);
 
+// Longest blacklist or whitelist value read from the config file.
+#define CONFIG_FILTER_MAX 4096
+
+// The blacklist (or whitelist) of the config file: comma separated
+// application names, empty when it is not set.
+void config_read_filter(bool blacklist, char* value, size_t size);
+
 // The a11y setting of the config file: whether borders uses the
 // accessibility API (default on).
 bool config_a11y_enabled(void);

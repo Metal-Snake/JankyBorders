@@ -145,8 +145,6 @@ static uint32_t settings_apply_global(int count,
 
   struct settings base = reset ? g_default_settings : g_base_settings;
   if (reset) {
-    char* clear_filters[] = { "blacklist=", "whitelist=" };
-    parse_settings(&base, 2, clear_filters);
     for (int mode = 0; mode < APPEARANCE_MODE_COUNT; ++mode) {
       mode_options_clear(&g_mode_options[mode]);
     }
@@ -361,7 +359,6 @@ static void apply_arguments(int argument_count, char** arguments) {
     return;
   }
 
-  bool filters_were_enabled = g_blacklist_enabled || g_whitelist_enabled;
   bool reset = false;
   struct settings settings;
   update_mask = settings_apply_global(argument_count, arguments, &reset,
@@ -369,10 +366,6 @@ static void apply_arguments(int argument_count, char** arguments) {
   // A theme or file replaced the startup options; a restart after an
   // update loads the remembered theme instead of them.
   if (reset) g_startup_options_replaced = true;
-  int first_option = 0;
-  for (int i = 0; i < argument_count; ++i) {
-    if (strcmp(arguments[i], "reset") == 0) first_option = i + 1;
-  }
 
   if (reset) {
     // Recreating the helper windows makes every border flicker, so only do
@@ -380,11 +373,7 @@ static void apply_arguments(int argument_count, char** arguments) {
     bool recreate = settings.hidpi != g_settings.hidpi
                     || settings.active_only != g_settings.active_only
                     || (settings.border_style == BORDER_STYLE_NONE)
-                       != (g_settings.border_style == BORDER_STYLE_NONE)
-                    || filters_were_enabled
-                    || parse_settings_contains_global_filter(
-                           argument_count - first_option,
-                           arguments + first_option);
+                       != (g_settings.border_style == BORDER_STYLE_NONE);
     update_mask &= ~BORDER_UPDATE_MASK_RECREATE_ALL;
     update_mask |= recreate ? BORDER_UPDATE_MASK_RECREATE_ALL
                             : BORDER_UPDATE_MASK_ALL;
@@ -538,6 +527,31 @@ static void a11y_load(bool at_start) {
   }
 }
 
+// blacklist and whitelist from the config file. At start-up they are set
+// before the first borders exist; later, a changed list recreates the
+// borders, since it decides which windows get one at all.
+static void filters_load(bool at_start) {
+  static char loaded[2][CONFIG_FILTER_MAX];
+  bool changed = false;
+  for (int index = 0; index < 2; ++index) {
+    bool blacklist = index == 0;
+    char value[CONFIG_FILTER_MAX];
+    config_read_filter(blacklist, value, sizeof(value));
+    if (strcmp(value, loaded[index]) == 0) continue;
+    if (parse_filter_list(blacklist, value)) {
+      snprintf(loaded[index], sizeof(loaded[index]), "%s", value);
+      changed = true;
+    } else {
+      printf("[!] Borders: failed to update the %s\n",
+             blacklist ? "blacklist" : "whitelist");
+    }
+  }
+  if (changed && !at_start) {
+    windows_recreate_all_borders(&g_windows);
+    events_schedule_space_refresh();
+  }
+}
+
 // Colour, count and length of borders flash from the config file.
 static void flash_settings_load(void) {
   struct flash_settings flash;
@@ -548,6 +562,7 @@ static void flash_settings_load(void) {
 static void config_file_changed(void* context) {
   (void)context;
   a11y_load(false);
+  filters_load(false);
   flash_settings_load();
   theme_watch_update();
 }
@@ -841,6 +856,7 @@ int main(int argc, char** argv) {
   }
 
   a11y_load(true);
+  filters_load(true);
 
   load_symbols();
   pid_for_task(mach_task_self(), &g_pid);

@@ -162,7 +162,6 @@ width=6.0
 hidpi=off
 active_color=0xffe2e2e3
 inactive_color=0xff414550
-blacklist="Leader Key,CleanShot"
 ```
 
 ### Dark and light mode
@@ -188,7 +187,7 @@ On the command line, the same is written as `dark:active_color=...` or
 
 Lines after `[app <name>]` only apply to the windows of that application
 (several names separated by commas). The name is the process name, as in
-`blacklist`:
+`blacklist` in the settings file:
 ```
 [app Terminal, iTerm2]
 active_color=0xffff3b30
@@ -239,10 +238,6 @@ hidpi=off
 # on: only the focused window gets a border.
 active_only=off
 
-# Applications without a border, or the only ones with one:
-# blacklist="Safari,kitty"
-# whitelist="Terminal"
-
 [dark]
 # Options here apply only in dark mode, e.g.:
 # active_color=0xff00ffd5
@@ -274,6 +269,11 @@ theme_preview=on
 
 # List and allow the built-in themes: on or off.
 builtin_themes=on
+
+# Applications without a border, or the only ones with one, as comma
+# separated process names (empty: off).
+# blacklist="Leader Key,CleanShot"
+# whitelist="Terminal,iTerm2"
 
 # Use the accessibility API (a11y) when borders has the permission: it finds
 # the focused window more reliably (e.g. with yabai or AeroSpace) and hides
@@ -320,6 +320,8 @@ Colour, number of blinks and length of a blink are set in the settings file
   nothing.
 - `position=legacy` draws the border like upstream JankyBorders.
 - `borders --theme` still works as the old spelling of `borders theme`.
+- `blacklist` and `whitelist` belong in `~/.config/borders/config`; in a
+  theme or on the command line they are ignored with a message.
 - `ax_focus` is ignored with a message; the accessibility API is switched
   with `a11y=on|off` in `~/.config/borders/config` (on by default).
 

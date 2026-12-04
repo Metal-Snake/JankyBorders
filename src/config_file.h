@@ -230,6 +230,10 @@ static inline int config_text_split_checked(char* text,
 // Whether the themes installed with borders are listed and usable (on,
 // default) or only the user's own (off).
 #define CONFIG_KEY_BUILTIN_THEMES "builtin_themes"
+// Applications without a border, or the only ones with one (comma
+// separated process names; empty or missing: off).
+#define CONFIG_KEY_BLACKLIST "blacklist"
+#define CONFIG_KEY_WHITELIST "whitelist"
 // Whether borders uses the accessibility API (on, default) or not (off).
 #define CONFIG_KEY_A11Y "a11y"
 // Whether the service asks for the Accessibility permission at start-up
@@ -252,6 +256,7 @@ static inline bool config_setting_key_is_known(const char* key,
                           CONFIG_KEY_THEME_PREVIEW, CONFIG_KEY_FLASH_COLOR,
                           CONFIG_KEY_FLASH_COUNT, CONFIG_KEY_FLASH_BLINK_MS,
                           CONFIG_KEY_BUILTIN_THEMES,
+                          CONFIG_KEY_BLACKLIST, CONFIG_KEY_WHITELIST,
                           CONFIG_KEY_A11Y, CONFIG_KEY_A11Y_PROMPT,
                           CONFIG_KEY_A11Y_ASKED };
   for (size_t i = 0; i < sizeof(known) / sizeof(known[0]); ++i) {

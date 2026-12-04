@@ -433,31 +433,14 @@ static uint32_t parse_settings_internal(struct settings* settings,
         }
       }
     }
-    else if (str_starts_with(arguments[i], blacklist)) {
-      if (global_controls) {
-        bool enabled = false;
-        if (parse_list(&g_blacklist,
-                       arguments[i] + strlen(blacklist),
-                       &enabled)) {
-          g_blacklist_enabled = enabled;
-          update_mask |= BORDER_UPDATE_MASK_RECREATE_ALL;
-        } else {
-          printf("[!] Borders: Failed to update blacklist\n");
-        }
-      }
-    }
-    else if (str_starts_with(arguments[i], whitelist)) {
-      if (global_controls) {
-        bool enabled = false;
-        if (parse_list(&g_whitelist,
-                       arguments[i] + strlen(whitelist),
-                       &enabled)) {
-          g_whitelist_enabled = enabled;
-          update_mask |= BORDER_UPDATE_MASK_RECREATE_ALL;
-        } else {
-          printf("[!] Borders: Failed to update whitelist\n");
-        }
-      }
+    else if (str_starts_with(arguments[i], blacklist)
+             || str_starts_with(arguments[i], whitelist)) {
+      // Moved to the config file: which applications get a border is not
+      // part of the appearance, and a theme switch reset the lists.
+      parse_warn('?', "'%.*s' is ignored: the application lists are set "
+                 "in the config file (see man borders)",
+                 (int)(strchr(arguments[i], '=') - arguments[i] + 1),
+                 arguments[i]);
     }
     else if (parse_width_argument(arguments[i], &settings->border_width)) {
       update_mask |= BORDER_UPDATE_MASK_ALL;
@@ -624,21 +607,16 @@ uint32_t parse_settings_override(struct settings* settings,
   return parse_settings_internal(settings, count, arguments, false);
 }
 
-bool parse_settings_contains_global_filter(int count, char** arguments) {
-  static char blacklist[] = "blacklist=";
-  static char whitelist[] = "whitelist=";
-  if (count <= 0 || !arguments) return false;
-  for (int i = 0; i < count; ++i) {
-    if (str_starts_with(arguments[i], blacklist)
-        || str_starts_with(arguments[i], whitelist)) {
-      return true;
-    }
-  }
-  return false;
+bool parse_filter_list(bool blacklist, const char* value) {
+  struct table* list = blacklist ? &g_blacklist : &g_whitelist;
+  bool enabled = false;
+  if (!parse_list(list, (char*)value, &enabled)) return false;
+  if (blacklist) g_blacklist_enabled = enabled;
+  else g_whitelist_enabled = enabled;
+  return true;
 }
 
 bool parse_settings_contains_global_control(int count, char** arguments) {
-  if (parse_settings_contains_global_filter(count, arguments)) return true;
   if (count <= 0 || !arguments) return false;
 
   for (int i = 0; i < count; ++i) {
