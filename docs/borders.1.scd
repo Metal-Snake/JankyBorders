@@ -142,10 +142,20 @@ This fork is tested on macOS 27.
 	has no visible effect. The setting can be changed at runtime.
 
 *ax_focus=<boolean>*
-	If set to _on_, the (slower) accessibility API is used to resolve the
-	focused window. Enabled automatically if the (parent) process has
-	accessibility permissions. Improves compatibility with other tools
-	modifying window properties on a system level (e.g. yabai).
+	If set to _on_ (default), the (slower) accessibility API is used to
+	resolve the focused window whenever borders has the Accessibility
+	permission. Improves compatibility with other tools modifying window
+	properties on a system level (e.g. yabai). Without the permission, the
+	WindowServer is used instead.
+
+	macOS ties the permission to the exact program file, so an update
+	loses it. While it is missing, the service asks for it at start-up:
+	macOS shows a dialog that leads to System Settings › Privacy &
+	Security › Accessibility (Device Control and Data Access on macOS
+	27). Once granted, it is used without a restart. The log shows
+	whether the running service has the permission ("no accessibility
+	permission" or "accessibility permission granted"). With _off_,
+	borders never asks.
 
 *blacklist=<application_list>*
 	The applications specified here are excluded from being bordered. For

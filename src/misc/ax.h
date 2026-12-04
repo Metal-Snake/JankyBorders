@@ -20,19 +20,26 @@ static inline bool ax_check_trust(bool silent) {
 // The focused window according to the accessibility API (ax_focus=on), or 0
 // when it cannot be determined; the caller then uses the WindowServer.
 static inline uint32_t ax_get_front_window(int cid) {
-  // Without the permission (never granted, or revoked while running) warn
-  // once and fall back instead of ending the service. No prompt: borders
-  // runs in the background and nobody might see it.
+  // Without the permission (never granted, or revoked while running) log
+  // it once and fall back instead of ending the service. The service asks
+  // for the permission at start-up (main); once it is granted, it is used
+  // from the next focus change on, and that is logged too, so the log
+  // shows whether the running service has the permission.
   static bool warned = false;
   if (!AXIsProcessTrusted()) {
     if (!warned) {
-      printf("[!] Borders: ax_focus=on needs the accessibility permission; "
-             "using the WindowServer to find the focused window instead\n");
+      printf("[!] Borders: no accessibility permission; using the "
+             "WindowServer to find the focused window until it is granted "
+             "(ax_focus=off: never ask for it)\n");
       warned = true;
     }
     return 0;
   }
-  warned = false;
+  if (warned) {
+    printf("[!] Borders: accessibility permission granted; using it to "
+           "find the focused window\n");
+    warned = false;
+  }
 
   ProcessSerialNumber psn = { 0 };
   if (_SLPSGetFrontProcess(&psn) != noErr) return 0;

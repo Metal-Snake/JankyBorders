@@ -77,7 +77,9 @@ struct settings g_settings = { .enabled = true,
                                .hidpi = false,
                                .show_background = false,
                                .border_order = BORDER_ORDER_BELOW,
-                               .ax_focus = false,
+                               // Used whenever borders has the accessibility
+                               // permission; asked for at start-up.
+                               .ax_focus = true,
                                .active_only = false,
                                .adaptive_color = ADAPTIVE_COLOR_MODE_OFF     };
 
@@ -661,7 +663,6 @@ int main(int argc, char** argv) {
       || !table_init(&g_whitelist, 64, hash_blacklist, cmp_blacklist)) {
     error("[!] Borders: Failed to allocate application filters\n");
   }
-  g_settings.ax_focus = ax_check_trust(true);
   g_default_settings = g_settings;
 
   // borders --file <path> and borders theme [<name>] load a configuration
@@ -815,6 +816,14 @@ int main(int argc, char** argv) {
       free(config_text);
     }
   }
+
+  // macOS ties the accessibility permission to this exact program file, so
+  // every update loses it. With ax_focus=on (the default) the service asks
+  // for it once per start; macOS then shows its dialog, which leads to
+  // System Settings. Once granted, it is used at once, without a restart
+  // (ax_get_front_window checks it each time). ax_focus=off never asks.
+  // ax_get_front_window logs when the permission is missing or granted.
+  if (g_settings.ax_focus && !ax_check_trust(true)) ax_check_trust(false);
 
   load_symbols();
   pid_for_task(mach_task_self(), &g_pid);

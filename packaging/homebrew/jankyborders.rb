@@ -56,6 +56,9 @@ class Jankyborders < Formula
       #{opt_pkgshare}/themes are selected as builtin/<name>, e.g.
         borders theme builtin/hacker/gibson
       Copy one into your folder to change it.
+      After each upgrade, macOS asks again for the Accessibility permission
+      (Device Control and Data Access on macOS 27): switch borders on, and
+      remove the entries of older versions. Set ax_focus=off to never ask.
       An existing bordersrc is still read, but deprecated: move it into the
       themes folder. Old configuration scripts are converted, not run.
     EOS

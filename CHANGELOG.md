@@ -14,8 +14,19 @@ listed in the upstream project.
 
 ### Added
 
+- The service asks for the Accessibility permission at start-up while it is
+  missing. macOS ties the permission to the program file, so every update
+  lost it without notice. Once granted, it is used at once, without a
+  restart, and the log says whether the service has it. `ax_focus=off`
+  never asks.
 - The man page is also available as [docs/borders.md](docs/borders.md), for
   reading on GitHub; `make docs` renders both forms from the scdoc source.
+
+### Changed
+
+- `ax_focus` is now `on` by default, meaning "use the accessibility API
+  whenever there is the permission"; before, it was set from the permission
+  at start-up only.
 
 ### Fixed
 

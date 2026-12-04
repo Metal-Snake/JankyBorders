@@ -31,6 +31,22 @@ so only one of the two can be installed.
 once. borders started in another way (e.g. from a `yabairc`) replaces itself
 with the updated program the next time a `borders` command reaches it.
 
+### Accessibility permission
+
+borders works without the Accessibility permission, but with it, it finds the
+focused window more reliably and hides the border of a closing window at once.
+macOS ties the permission to the exact program file, so every update loses it.
+The service therefore asks for it at start-up while it is missing: macOS shows
+a dialog that leads to System Settings › Privacy & Security › Accessibility
+(called *Device Control and Data Access* on macOS 27). Switch `borders` on
+there; it is used at once, without a restart. Entries for older versions no
+longer apply and can be removed with `–`. With `ax_focus=off`, borders never
+asks.
+
+The log tells whether the running service has the permission: look for
+`no accessibility permission` or `accessibility permission granted` in
+`$(brew --prefix)/var/log/jankyborders/borders.out.log`.
+
 ### Build from source
 
 ```bash
@@ -216,9 +232,9 @@ hidpi=off
 # on: only the focused window gets a border.
 active_only=off
 
-# Use the accessibility API to find the focused window. on by default
-# when borders has the accessibility permission.
-# ax_focus=on
+# Use the accessibility API to find the focused window whenever borders
+# has the permission, and ask for it at start-up; off never asks.
+ax_focus=on
 
 # Applications without a border, or the only ones with one:
 # blacklist="Safari,kitty"
