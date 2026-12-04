@@ -142,7 +142,7 @@ static AXUIElementRef close_observer_copy_window(AXUIElementRef app,
 void close_observer_track(uint32_t wid) {
   if (wid && wid == watched.wid) return;
   close_observer_unwatch_window();
-  if (!wid || !AXIsProcessTrusted()) return;
+  if (!wid || !g_a11y || !AXIsProcessTrusted()) return;
 
   int cid = SLSMainConnectionID();
   int wid_cid = 0;

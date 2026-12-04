@@ -44,6 +44,8 @@ mach_port_t g_server_port;
 struct table g_windows;
 struct mach_server g_mach_server;
 bool g_mission_control_active = false;
+// a11y=on|off from the config file, see misc/ax.h.
+bool g_a11y = true;
 
 // For replacing the service with an updated program (see service_restart.h):
 // the program path as started (symlinks not resolved, so it names the
@@ -77,9 +79,6 @@ struct settings g_settings = { .enabled = true,
                                .hidpi = false,
                                .show_background = false,
                                .border_order = BORDER_ORDER_BELOW,
-                               // Used whenever borders has the accessibility
-                               // permission; asked for at start-up.
-                               .ax_focus = true,
                                .active_only = false,
                                .adaptive_color = ADAPTIVE_COLOR_MODE_OFF     };
 
@@ -516,6 +515,29 @@ static void theme_watch_update(void) {
   }
 }
 
+// a11y from the config file. macOS ties the accessibility permission to
+// this exact program file, so every update loses it; while it is missing,
+// the service asks for it once per program file: macOS shows its dialog,
+// which leads to System Settings, but does not tell whether the user
+// agreed, so asking at every start would repeat it after "Don't Allow".
+// The path is resolved: Homebrew's opt symlink stays the same across
+// updates, the Cellar folder it points to does not. Once granted, the
+// permission is used at once, without a restart (ax_get_front_window
+// checks it each time and logs when it is missing or granted). a11y=off or
+// a11y_prompt=off never ask. Only a start asks: when the config file
+// changes while borders runs, macOS accepts the request but shows no
+// dialog (tested on macOS 27).
+static void a11y_load(bool at_start) {
+  g_a11y = config_a11y_enabled();
+  char program[PATH_MAX];
+  if (at_start && g_a11y && !ax_check_trust(true)
+      && g_executable_path[0] && realpath(g_executable_path, program)
+      && config_a11y_prompt_due(program)) {
+    ax_check_trust(false);
+    config_a11y_prompt_remember(program);
+  }
+}
+
 // Colour, count and length of borders flash from the config file.
 static void flash_settings_load(void) {
   struct flash_settings flash;
@@ -525,6 +547,7 @@ static void flash_settings_load(void) {
 
 static void config_file_changed(void* context) {
   (void)context;
+  a11y_load(false);
   flash_settings_load();
   theme_watch_update();
 }
@@ -817,23 +840,7 @@ int main(int argc, char** argv) {
     }
   }
 
-  // macOS ties the accessibility permission to this exact program file, so
-  // every update loses it. With ax_focus=on (the default) the service asks
-  // for it, once per program file: macOS shows its dialog, which leads to
-  // System Settings, but does not tell whether the user agreed, so asking
-  // at every start would repeat it after "Don't Allow". The path is
-  // resolved: Homebrew's opt symlink stays the same across updates, the
-  // Cellar folder it points to does not. Once granted, the permission is
-  // used at once, without a restart (ax_get_front_window checks it each
-  // time and logs when it is missing or granted). ax_focus=off or
-  // accessibility_prompt=off in the config file never ask.
-  char program[PATH_MAX];
-  if (g_settings.ax_focus && !ax_check_trust(true)
-      && g_executable_path[0] && realpath(g_executable_path, program)
-      && config_accessibility_prompt_due(program)) {
-    ax_check_trust(false);
-    config_accessibility_prompt_remember(program);
-  }
+  a11y_load(true);
 
   load_symbols();
   pid_for_task(mach_task_self(), &g_pid);

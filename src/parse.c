@@ -499,13 +499,12 @@ static uint32_t parse_settings_internal(struct settings* settings,
       update_mask |= BORDER_UPDATE_MASK_RECREATE_ALL;
       settings->hidpi = false;
     }
-    else if (strcmp(arguments[i], "ax_focus=on") == 0) {
-      settings->ax_focus = true;
-      update_mask |= BORDER_UPDATE_MASK_SETTING;
-    }
-    else if (strcmp(arguments[i], "ax_focus=off") == 0) {
-      settings->ax_focus = false;
-      update_mask |= BORDER_UPDATE_MASK_SETTING;
+    else if (str_starts_with(arguments[i], "ax_focus=")) {
+      // Moved to the config file as a11y=on|off (it is not part of the
+      // appearance, and a theme switch reset it).
+      parse_warn('?', "'%s' is ignored: the accessibility API is switched "
+                 "with a11y=on|off in the config file (on by default, see "
+                 "man borders)", arguments[i]);
     }
     else if (active_only_parse_argument(arguments[i], &active_only)) {
       if (global_controls) {

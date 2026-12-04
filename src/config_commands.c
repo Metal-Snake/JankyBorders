@@ -432,19 +432,24 @@ static enum config_file_import config_read_file_import(
   return mode;
 }
 
-// The builtin_themes setting: on unless the config file says off.
-static bool config_builtin_themes_enabled(const char* settings_file) {
+// An on|off setting that is on unless the config file says off; warns
+// about other values.
+static bool config_read_switch(const char* settings_file, const char* key) {
   char value[16];
-  if (!config_read_setting(settings_file, CONFIG_KEY_BUILTIN_THEMES, value,
-                           sizeof(value), false)) {
+  if (!config_read_setting(settings_file, key, value, sizeof(value), false)) {
     return true;
   }
   if (strcmp(value, "off") == 0) return false;
   if (strcmp(value, "on") != 0) {
     printf("[?] Borders: %s: invalid %s '%s', using on\n", settings_file,
-           CONFIG_KEY_BUILTIN_THEMES, value);
+           key, value);
   }
   return true;
+}
+
+// The builtin_themes setting: on unless the config file says off.
+static bool config_builtin_themes_enabled(const char* settings_file) {
+  return config_read_switch(settings_file, CONFIG_KEY_BUILTIN_THEMES);
 }
 
 // The folder of the themes installed with borders: share/jankyborders/themes
@@ -557,27 +562,26 @@ static bool config_write_theme(const char* settings_file,
   return false;
 }
 
-bool config_accessibility_prompt_due(const char* program) {
+bool config_a11y_enabled(void) {
   char settings_file[PATH_MAX];
-  if (!config_settings_file(settings_file, sizeof(settings_file))) return true;
-  char value[PATH_MAX];
-  if (config_read_setting(settings_file, CONFIG_KEY_ACCESSIBILITY_PROMPT,
-                          value, sizeof(value), false)) {
-    if (strcmp(value, "off") == 0) return false;
-    if (strcmp(value, "on") != 0) {
-      printf("[?] Borders: %s: invalid %s '%s', using on\n", settings_file,
-             CONFIG_KEY_ACCESSIBILITY_PROMPT, value);
-    }
-  }
-  return !config_read_setting(settings_file, CONFIG_KEY_ACCESSIBILITY_ASKED,
-                              value, sizeof(value), false)
-         || strcmp(value, program) != 0;
+  return !config_settings_file(settings_file, sizeof(settings_file))
+         || config_read_switch(settings_file, CONFIG_KEY_A11Y);
 }
 
-void config_accessibility_prompt_remember(const char* program) {
+bool config_a11y_prompt_due(const char* program) {
+  char settings_file[PATH_MAX];
+  if (!config_settings_file(settings_file, sizeof(settings_file))) return true;
+  if (!config_read_switch(settings_file, CONFIG_KEY_A11Y_PROMPT)) return false;
+  char asked[PATH_MAX];
+  return !config_read_setting(settings_file, CONFIG_KEY_A11Y_ASKED, asked,
+                              sizeof(asked), false)
+         || strcmp(asked, program) != 0;
+}
+
+void config_a11y_prompt_remember(const char* program) {
   char settings_file[PATH_MAX];
   if (!config_settings_file(settings_file, sizeof(settings_file))
-      || !config_write_setting(settings_file, CONFIG_KEY_ACCESSIBILITY_ASKED,
+      || !config_write_setting(settings_file, CONFIG_KEY_A11Y_ASKED,
                                program)) {
     printf("[!] Borders: could not remember in the config file that the "
            "accessibility permission was asked for; borders asks again at "

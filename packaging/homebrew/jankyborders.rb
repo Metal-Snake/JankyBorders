@@ -58,7 +58,7 @@ class Jankyborders < Formula
       Copy one into your folder to change it.
       After each upgrade, borders asks once for the Accessibility permission
       (Device Control and Data Access on macOS 27): switch borders on, and
-      remove the entries of older versions. accessibility_prompt=off in
+      remove the entries of older versions. a11y_prompt=off in
       ~/.config/borders/config never asks.
       An existing bordersrc is still read, but deprecated: move it into the
       themes folder. Old configuration scripts are converted, not run.

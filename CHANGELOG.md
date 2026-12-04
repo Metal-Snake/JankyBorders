@@ -18,17 +18,20 @@ listed in the upstream project.
   missing, once per program file (that is, once after each update). macOS
   ties the permission to the program file, so every update lost it without
   notice. Once granted, it is used at once, without a restart, and the log
-  says whether the service has it. `accessibility_prompt=off` in the config
-  file never asks; `accessibility_asked` there records the program it asked
-  for.
+  says whether the service has it. `a11y_prompt=off` in the config file
+  never asks; `a11y_asked` there records the program it asked for.
+- `a11y=on|off` in the config file switches the use of the accessibility API
+  (finding the focused window, hiding the border of a closing window); on by
+  default.
 - The man page is also available as [docs/borders.md](docs/borders.md), for
   reading on GitHub; `make docs` renders both forms from the scdoc source.
 
 ### Changed
 
-- `ax_focus` is now `on` by default, meaning "use the accessibility API
-  whenever there is the permission"; before, it was set from the permission
-  at start-up only.
+- `ax_focus` is replaced by `a11y` in the config file and ignored with a
+  message, on the command line and in themes. It is not part of the
+  appearance, and switching themes reset it. `a11y=off` also stops hiding
+  the border of a closing window early, which `ax_focus` did not cover.
 
 ### Fixed
 

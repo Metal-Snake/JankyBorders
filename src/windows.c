@@ -501,7 +501,7 @@ static enum window_tracking_eligibility windows_window_eligibility(
 }
 
 static struct front_window_resolution windows_resolve_front_window(int cid) {
-  if (g_settings.ax_focus) {
+  if (g_a11y) {
     uint32_t wid = ax_get_front_window(cid);
     if (wid) {
       struct front_window_resolution result = {

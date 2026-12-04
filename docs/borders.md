@@ -26,8 +26,8 @@ JankyBorders - A window border system for macOS
 and newer, so the focused window is easy to spot. It talks to the window
 server directly and is therefore faster than tools built on the
 accessibility API alone. With the Accessibility permission, it also uses
-that API to find the focused window more reliably (see **ax_focus**) and
-to hide the border of a closing window at once.
+that API to find the focused window more reliably (see *a11y* under
+FILES) and to hide the border of a closing window at once.
 
 This fork is tested on macOS 27.
 
@@ -159,23 +159,6 @@ This fork is tested on macOS 27.
 > usage. Since inactive borders are not kept alive in this mode,
 > *inactive_color* has no visible effect. The setting can be changed at
 > runtime.
-
-**ax_focus=\<boolean\>**
-
-> If set to *on* (default), the (slower) accessibility API is used to
-> resolve the focused window whenever borders has the Accessibility
-> permission. Improves compatibility with other tools modifying window
-> properties on a system level (e.g. yabai). Without the permission, the
-> WindowServer is used instead.
->
-> macOS ties the permission to the exact program file, so an update
-> loses it. While it is missing, the service asks for it at start-up,
-> once per program file (see *accessibility_prompt* under FILES): macOS
-> shows a dialog that leads to System Settings › Privacy & Security ›
-> Accessibility (Device Control and Data Access on macOS 27). Once
-> granted, it is used without a restart. The log shows whether the
-> running service has the permission ("no accessibility permission" or
-> "accessibility permission granted"). With *off*, borders never asks.
 
 **blacklist=\<application_list\>**
 
@@ -424,15 +407,29 @@ absolute path, otherwise \$HOME/.config/borders.
 > Whether the built-in themes are listed and can be selected (default:
 > on).
 >
-> *accessibility_prompt=on\|off*\
-> Whether the service asks for the Accessibility permission at start-up
-> while it is missing (default: on). It asks once per program file, so
-> once after each update; macOS does not tell whether the user allowed
-> it.
+> *a11y=on\|off*\
+> Whether borders uses the accessibility API when it has the
+> Accessibility permission (default: on): to find the focused window
+> (more reliable than the WindowServer with tools such as yabai or
+> AeroSpace that focus a window without raising it) and to hide the
+> border of a closing window at once. Without the permission, the
+> WindowServer is used. Replaces the option *ax_focus*, which is now
+> ignored with a message.
 >
-> *accessibility_asked=\<path\>*\
-> Written by borders: the program file it last asked the permission for.
-> Remove the line to be asked again at the next start.
+> *a11y_prompt=on\|off*\
+> Whether the service asks for the permission at start-up while it is
+> missing (default: on). macOS ties the permission to the exact program
+> file, so an update loses it; borders asks once per program file, so
+> once after each update. macOS shows a dialog that leads to System
+> Settings › Privacy & Security › Accessibility (Device Control and Data
+> Access on macOS 27). Once granted, the permission is used without a
+> restart. The log shows whether the running service has it ("no
+> accessibility permission" or "accessibility permission granted").
+>
+> *a11y_asked=\<path\>*\
+> Written by borders: the program file it last asked the permission for,
+> since macOS does not tell whether the user allowed it. Remove the line
+> to be asked again at the next start.
 >
 > *flash_color=\<color\>*\
 > The color of **flash** (default: white). Gradients and glow are

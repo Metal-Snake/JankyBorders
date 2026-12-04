@@ -42,10 +42,13 @@ Security › Accessibility (called *Device Control and Data Access* on macOS
 27). Switch `borders` on there; it is used at once, without a restart.
 Entries for older versions no longer apply and can be removed with `–`.
 
-borders cannot tell whether you allowed it, so it remembers the program it
-asked for as `accessibility_asked` in `~/.config/borders/config`; remove that
-line to be asked again. `accessibility_prompt=off` there means never ask;
-`ax_focus=off` does not use the permission at all.
+Three lines in `~/.config/borders/config` control this (`a11y` is the usual
+short form of *accessibility*):
+- `a11y=off` does not use the accessibility API at all, and never asks.
+- `a11y_prompt=off` uses the permission when it is there, but never asks.
+- `a11y_asked` is written by borders: macOS does not tell whether you allowed
+  it, so borders remembers the program it asked for. Remove the line to be
+  asked again at the next start.
 
 The log tells whether the running service has the permission: look for
 `no accessibility permission` or `accessibility permission granted` in
@@ -236,10 +239,6 @@ hidpi=off
 # on: only the focused window gets a border.
 active_only=off
 
-# Use the accessibility API to find the focused window whenever borders
-# has the permission (see "Accessibility permission"); off never asks.
-ax_focus=on
-
 # Applications without a border, or the only ones with one:
 # blacklist="Safari,kitty"
 # whitelist="Terminal"
@@ -276,13 +275,18 @@ theme_preview=on
 # List and allow the built-in themes: on or off.
 builtin_themes=on
 
-# Ask for the Accessibility permission at start-up while it is missing,
-# once per program file (after each update): on or off.
-accessibility_prompt=on
+# Use the accessibility API (a11y) when borders has the permission: it finds
+# the focused window more reliably (e.g. with yabai or AeroSpace) and hides
+# the border of a closing window at once. on or off.
+a11y=on
+
+# Ask for the permission at start-up while it is missing, once per program
+# file (after each update): on or off.
+a11y_prompt=on
 
 # Written by borders: the program it last asked the permission for.
 # Remove the line to be asked again.
-# accessibility_asked=/opt/homebrew/Cellar/jankyborders/<version>/bin/borders
+# a11y_asked=/opt/homebrew/Cellar/jankyborders/<version>/bin/borders
 
 # "borders flash": colour (also gradients and glow), number of blinks (1-20)
 # and length of one blink in ms (50-2000).
@@ -316,6 +320,8 @@ Colour, number of blinks and length of a blink are set in the settings file
   nothing.
 - `position=legacy` draws the border like upstream JankyBorders.
 - `borders --theme` still works as the old spelling of `borders theme`.
+- `ax_focus` is ignored with a message; the accessibility API is switched
+  with `a11y=on|off` in `~/.config/borders/config` (on by default).
 
 ## Adaptive color (disabled)
 

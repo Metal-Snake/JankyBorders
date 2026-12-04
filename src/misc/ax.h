@@ -8,6 +8,11 @@ extern void _AXUIElementGetWindow(CFTypeRef window, uint32_t* wid);
 // hanging frontmost app cannot freeze borders.
 #define AX_MESSAGING_TIMEOUT_SECONDS 0.25f
 
+// a11y=on|off in the config file (default on): whether borders uses the
+// accessibility API (focused window, closing windows) when it has the
+// permission. Defined in main.c.
+extern bool g_a11y;
+
 static inline bool ax_check_trust(bool silent) {
   if (silent) return AXIsProcessTrusted();
   CFStringRef key =  kAXTrustedCheckOptionPrompt;
@@ -17,7 +22,7 @@ static inline bool ax_check_trust(bool silent) {
   return trusted;
 }
 
-// The focused window according to the accessibility API (ax_focus=on), or 0
+// The focused window according to the accessibility API (a11y=on), or 0
 // when it cannot be determined; the caller then uses the WindowServer.
 static inline uint32_t ax_get_front_window(int cid) {
   // Without the permission (never granted, or revoked while running) log
@@ -30,7 +35,7 @@ static inline uint32_t ax_get_front_window(int cid) {
     if (!warned) {
       printf("[!] Borders: no accessibility permission; using the "
              "WindowServer to find the focused window until it is granted "
-             "(see ax_focus in man borders)\n");
+             "(see a11y in man borders)\n");
       warned = true;
     }
     return 0;

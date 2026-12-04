@@ -73,7 +73,6 @@ struct settings {
   bool hidpi;
   bool show_background;
   int border_order;
-  bool ax_focus;
   bool active_only;
   enum adaptive_color_mode adaptive_color;
 };
