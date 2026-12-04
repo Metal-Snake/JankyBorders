@@ -34,9 +34,21 @@ class Jankyborders < Formula
 
   # brew upgrade replaces the program but leaves a running service on the
   # old one; restart it, if it is loaded, so fixes take effect at once.
-  def post_install
-    quiet_system "/bin/launchctl", "kickstart", "-k",
-                 "gui/#{Process.uid}/#{plist_name}"
+  # Steps may not call Ruby (Process.uid, plist_name), so the shell looks up
+  # the user id. Newer Homebrew names the service sh.brew.jankyborders,
+  # older homebrew.mxcl.jankyborders; launchctl fails for a label that is
+  # not loaded, which is fine.
+  post_install_steps do
+    run "/bin/sh",
+        args:         ["-c", <<~SH],
+          uid=$(/usr/bin/id -u)
+          for label in sh.brew.jankyborders homebrew.mxcl.jankyborders; do
+            /bin/launchctl kickstart -k "gui/$uid/$label" 2>/dev/null
+          done
+          exit 0
+        SH
+        must_succeed: false,
+        print_stderr: false
   end
 
   service do
