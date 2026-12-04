@@ -819,11 +819,21 @@ int main(int argc, char** argv) {
 
   // macOS ties the accessibility permission to this exact program file, so
   // every update loses it. With ax_focus=on (the default) the service asks
-  // for it once per start; macOS then shows its dialog, which leads to
-  // System Settings. Once granted, it is used at once, without a restart
-  // (ax_get_front_window checks it each time). ax_focus=off never asks.
-  // ax_get_front_window logs when the permission is missing or granted.
-  if (g_settings.ax_focus && !ax_check_trust(true)) ax_check_trust(false);
+  // for it, once per program file: macOS shows its dialog, which leads to
+  // System Settings, but does not tell whether the user agreed, so asking
+  // at every start would repeat it after "Don't Allow". The path is
+  // resolved: Homebrew's opt symlink stays the same across updates, the
+  // Cellar folder it points to does not. Once granted, the permission is
+  // used at once, without a restart (ax_get_front_window checks it each
+  // time and logs when it is missing or granted). ax_focus=off or
+  // accessibility_prompt=off in the config file never ask.
+  char program[PATH_MAX];
+  if (g_settings.ax_focus && !ax_check_trust(true)
+      && g_executable_path[0] && realpath(g_executable_path, program)
+      && config_accessibility_prompt_due(program)) {
+    ax_check_trust(false);
+    config_accessibility_prompt_remember(program);
+  }
 
   load_symbols();
   pid_for_task(mach_task_self(), &g_pid);

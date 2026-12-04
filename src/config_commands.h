@@ -69,6 +69,15 @@ int config_command_theme(const char* name, int import_override,
 // flash_count, flash_blink_ms); defaults for missing or invalid values.
 void config_read_flash_settings(struct flash_settings* flash);
 
+// Whether the service should ask for the Accessibility permission at
+// start-up: not when the config file says accessibility_prompt=off, nor
+// when it already asked for this program file (accessibility_asked, the
+// resolved path of the program, so an update asks again).
+bool config_accessibility_prompt_due(const char* program);
+
+// Stores program as accessibility_asked in the config file.
+void config_accessibility_prompt_remember(const char* program);
+
 // Path of <config>/borders/config, the settings file of borders itself.
 bool config_settings_file(char* path, size_t path_size);
 

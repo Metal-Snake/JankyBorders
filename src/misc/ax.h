@@ -30,7 +30,7 @@ static inline uint32_t ax_get_front_window(int cid) {
     if (!warned) {
       printf("[!] Borders: no accessibility permission; using the "
              "WindowServer to find the focused window until it is granted "
-             "(ax_focus=off: never ask for it)\n");
+             "(see ax_focus in man borders)\n");
       warned = true;
     }
     return 0;

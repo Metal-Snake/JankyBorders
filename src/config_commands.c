@@ -517,23 +517,20 @@ static bool config_theme_file(const char* reference,
   return false;
 }
 
-// Sets (or, with a NULL reference, removes) the theme in the settings file,
+// Sets (or, with a NULL value, removes) one setting in the settings file,
 // keeping all other lines. The file is written next to its final name and
-// renamed, so it is never half written. Returns false (after a message)
-// when the file could not be written.
-static bool config_write_theme(const char* settings_file,
-                               const char* reference) {
+// renamed, so it is never half written. Returns false when the file could
+// not be written.
+static bool config_write_setting(const char* settings_file, const char* key,
+                                 const char* value) {
   char directory[PATH_MAX];
   if (!config_directory(directory, sizeof(directory))
       || !config_make_directories(directory)) {
-    fprintf(stderr, "[!] Borders: could not create the config directory for "
-            "%s\n", settings_file);
     return false;
   }
 
   char* old_text = config_file_read(settings_file, NULL);
-  char* new_text = config_text_set_value(old_text, CONFIG_KEY_THEME,
-                                         reference);
+  char* new_text = config_text_set_value(old_text, key, value);
   free(old_text);
 
   char temporary[PATH_MAX];
@@ -543,13 +540,49 @@ static bool config_write_theme(const char* settings_file,
   bool written = file && fputs(new_text, file) >= 0;
   if (file && fclose(file) != 0) written = false;
   bool updated = written && rename(temporary, settings_file) == 0;
-  if (!updated) {
-    unlink(temporary);
-    fprintf(stderr, "[!] Borders: could not update %s, the theme is not "
-            "remembered for the next start\n", settings_file);
-  }
+  if (!updated) unlink(temporary);
   free(new_text);
   return updated;
+}
+
+// Sets (or, with a NULL reference, removes) the theme in the settings file.
+// Returns false (after a message) when the file could not be written.
+static bool config_write_theme(const char* settings_file,
+                               const char* reference) {
+  if (config_write_setting(settings_file, CONFIG_KEY_THEME, reference)) {
+    return true;
+  }
+  fprintf(stderr, "[!] Borders: could not update %s, the theme is not "
+          "remembered for the next start\n", settings_file);
+  return false;
+}
+
+bool config_accessibility_prompt_due(const char* program) {
+  char settings_file[PATH_MAX];
+  if (!config_settings_file(settings_file, sizeof(settings_file))) return true;
+  char value[PATH_MAX];
+  if (config_read_setting(settings_file, CONFIG_KEY_ACCESSIBILITY_PROMPT,
+                          value, sizeof(value), false)) {
+    if (strcmp(value, "off") == 0) return false;
+    if (strcmp(value, "on") != 0) {
+      printf("[?] Borders: %s: invalid %s '%s', using on\n", settings_file,
+             CONFIG_KEY_ACCESSIBILITY_PROMPT, value);
+    }
+  }
+  return !config_read_setting(settings_file, CONFIG_KEY_ACCESSIBILITY_ASKED,
+                              value, sizeof(value), false)
+         || strcmp(value, program) != 0;
+}
+
+void config_accessibility_prompt_remember(const char* program) {
+  char settings_file[PATH_MAX];
+  if (!config_settings_file(settings_file, sizeof(settings_file))
+      || !config_write_setting(settings_file, CONFIG_KEY_ACCESSIBILITY_ASKED,
+                               program)) {
+    printf("[!] Borders: could not remember in the config file that the "
+           "accessibility permission was asked for; borders asks again at "
+           "the next start\n");
+  }
 }
 
 // Reads an integer setting between minimum and maximum; keeps *value and

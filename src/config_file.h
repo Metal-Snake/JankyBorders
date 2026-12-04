@@ -230,6 +230,12 @@ static inline int config_text_split_checked(char* text,
 // Whether the themes installed with borders are listed and usable (on,
 // default) or only the user's own (off).
 #define CONFIG_KEY_BUILTIN_THEMES "builtin_themes"
+// Whether the service asks for the Accessibility permission at start-up
+// while it is missing (on, default) or never (off).
+#define CONFIG_KEY_ACCESSIBILITY_PROMPT "accessibility_prompt"
+// Written by borders: the program file it last asked the permission for,
+// so it asks once per program file (that is, once per update).
+#define CONFIG_KEY_ACCESSIBILITY_ASKED "accessibility_asked"
 
 enum config_file_import {
   CONFIG_FILE_IMPORT_KEEP,  // use the file where it is (default)
@@ -243,7 +249,9 @@ static inline bool config_setting_key_is_known(const char* key,
   const char* known[] = { CONFIG_KEY_THEME, CONFIG_KEY_FILE_IMPORT,
                           CONFIG_KEY_THEME_PREVIEW, CONFIG_KEY_FLASH_COLOR,
                           CONFIG_KEY_FLASH_COUNT, CONFIG_KEY_FLASH_BLINK_MS,
-                          CONFIG_KEY_BUILTIN_THEMES };
+                          CONFIG_KEY_BUILTIN_THEMES,
+                          CONFIG_KEY_ACCESSIBILITY_PROMPT,
+                          CONFIG_KEY_ACCESSIBILITY_ASKED };
   for (size_t i = 0; i < sizeof(known) / sizeof(known[0]); ++i) {
     if (key_length == strlen(known[i])
         && strncmp(key, known[i], key_length) == 0) {

@@ -36,12 +36,16 @@ with the updated program the next time a `borders` command reaches it.
 borders works without the Accessibility permission, but with it, it finds the
 focused window more reliably and hides the border of a closing window at once.
 macOS ties the permission to the exact program file, so every update loses it.
-The service therefore asks for it at start-up while it is missing: macOS shows
-a dialog that leads to System Settings › Privacy & Security › Accessibility
-(called *Device Control and Data Access* on macOS 27). Switch `borders` on
-there; it is used at once, without a restart. Entries for older versions no
-longer apply and can be removed with `–`. With `ax_focus=off`, borders never
-asks.
+The service therefore asks for it once per program file, that is once after
+each update: macOS shows a dialog that leads to System Settings › Privacy &
+Security › Accessibility (called *Device Control and Data Access* on macOS
+27). Switch `borders` on there; it is used at once, without a restart.
+Entries for older versions no longer apply and can be removed with `–`.
+
+borders cannot tell whether you allowed it, so it remembers the program it
+asked for as `accessibility_asked` in `~/.config/borders/config`; remove that
+line to be asked again. `accessibility_prompt=off` there means never ask;
+`ax_focus=off` does not use the permission at all.
 
 The log tells whether the running service has the permission: look for
 `no accessibility permission` or `accessibility permission granted` in
@@ -233,7 +237,7 @@ hidpi=off
 active_only=off
 
 # Use the accessibility API to find the focused window whenever borders
-# has the permission, and ask for it at start-up; off never asks.
+# has the permission (see "Accessibility permission"); off never asks.
 ax_focus=on
 
 # Applications without a border, or the only ones with one:
@@ -271,6 +275,14 @@ theme_preview=on
 
 # List and allow the built-in themes: on or off.
 builtin_themes=on
+
+# Ask for the Accessibility permission at start-up while it is missing,
+# once per program file (after each update): on or off.
+accessibility_prompt=on
+
+# Written by borders: the program it last asked the permission for.
+# Remove the line to be asked again.
+# accessibility_asked=/opt/homebrew/Cellar/jankyborders/<version>/bin/borders
 
 # "borders flash": colour (also gradients and glow), number of blinks (1-20)
 # and length of one blink in ms (50-2000).

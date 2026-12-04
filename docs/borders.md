@@ -169,10 +169,11 @@ This fork is tested on macOS 27.
 > WindowServer is used instead.
 >
 > macOS ties the permission to the exact program file, so an update
-> loses it. While it is missing, the service asks for it at start-up:
-> macOS shows a dialog that leads to System Settings › Privacy &
-> Security › Accessibility (Device Control and Data Access on macOS 27).
-> Once granted, it is used without a restart. The log shows whether the
+> loses it. While it is missing, the service asks for it at start-up,
+> once per program file (see *accessibility_prompt* under FILES): macOS
+> shows a dialog that leads to System Settings › Privacy & Security ›
+> Accessibility (Device Control and Data Access on macOS 27). Once
+> granted, it is used without a restart. The log shows whether the
 > running service has the permission ("no accessibility permission" or
 > "accessibility permission granted"). With *off*, borders never asks.
 
@@ -422,6 +423,16 @@ absolute path, otherwise \$HOME/.config/borders.
 > *builtin_themes=on\|off*\
 > Whether the built-in themes are listed and can be selected (default:
 > on).
+>
+> *accessibility_prompt=on\|off*\
+> Whether the service asks for the Accessibility permission at start-up
+> while it is missing (default: on). It asks once per program file, so
+> once after each update; macOS does not tell whether the user allowed
+> it.
+>
+> *accessibility_asked=\<path\>*\
+> Written by borders: the program file it last asked the permission for.
+> Remove the line to be asked again at the next start.
 >
 > *flash_color=\<color\>*\
 > The color of **flash** (default: white). Gradients and glow are

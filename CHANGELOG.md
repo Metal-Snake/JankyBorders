@@ -15,10 +15,12 @@ listed in the upstream project.
 ### Added
 
 - The service asks for the Accessibility permission at start-up while it is
-  missing. macOS ties the permission to the program file, so every update
-  lost it without notice. Once granted, it is used at once, without a
-  restart, and the log says whether the service has it. `ax_focus=off`
-  never asks.
+  missing, once per program file (that is, once after each update). macOS
+  ties the permission to the program file, so every update lost it without
+  notice. Once granted, it is used at once, without a restart, and the log
+  says whether the service has it. `accessibility_prompt=off` in the config
+  file never asks; `accessibility_asked` there records the program it asked
+  for.
 - The man page is also available as [docs/borders.md](docs/borders.md), for
   reading on GitHub; `make docs` renders both forms from the scdoc source.
 
