@@ -13,6 +13,8 @@ void windows_window_update(struct table* windows, uint32_t wid);
 void windows_window_resize(struct table* windows, uint32_t wid);
 void windows_window_hide(struct table* windows, uint32_t wid);
 void windows_window_unhide(struct table* windows, uint32_t wid);
+void windows_dock_animation_begin(struct table* windows, uint32_t animation_id);
+void windows_dock_animation_end(struct table* windows, uint32_t animation_id);
 void windows_window_move(struct table* windows, uint32_t wid);
 bool windows_window_create(struct table* windows, uint32_t wid, uint64_t sid);
 // borders flash: colour, number of blinks and length of one blink (on and

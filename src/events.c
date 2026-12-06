@@ -264,6 +264,34 @@ static void window_modify_handler(uint32_t event,
   }
 }
 
+// Shows the borders again should the end of an animation never arrive. The
+// animations into and out of the Dock take well under a second (several
+// seconds in slow motion, with shift held).
+#define DOCK_ANIMATION_TIMEOUT_MS 5000
+
+static void animation_handler(uint32_t event,
+                              void* data,
+                              size_t data_length,
+                              void* context) {
+  (void)context;
+  if (!data || data_length < sizeof(uint32_t)) return;
+
+  uint32_t animation_id = 0;
+  memcpy(&animation_id, data, sizeof(animation_id));
+  if (!animation_id) return;
+
+  if (event == EVENT_ANIMATION_BEGIN) {
+    windows_dock_animation_begin(&g_windows, animation_id);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
+                                 DOCK_ANIMATION_TIMEOUT_MS * NSEC_PER_MSEC),
+                   dispatch_get_main_queue(), ^{
+      windows_dock_animation_end(&g_windows, animation_id);
+    });
+  } else {
+    windows_dock_animation_end(&g_windows, animation_id);
+  }
+}
+
 static void front_app_handler(uint32_t event,
                               void* data,
                               size_t data_length,
@@ -343,6 +371,8 @@ void events_register(int cid) {
   SLSRegisterNotifyProc(window_modify_handler, EVENT_WINDOW_UPDATE, cid_ctx);
   SLSRegisterNotifyProc(window_spawn_handler, EVENT_WINDOW_CREATE, cid_ctx);
   SLSRegisterNotifyProc(window_spawn_handler, EVENT_WINDOW_DESTROY, cid_ctx);
+  SLSRegisterNotifyProc(animation_handler, EVENT_ANIMATION_BEGIN, cid_ctx);
+  SLSRegisterNotifyProc(animation_handler, EVENT_ANIMATION_END, cid_ctx);
 
   SLSRegisterNotifyProc(space_handler, EVENT_SPACE_CHANGE, cid_ctx);
 

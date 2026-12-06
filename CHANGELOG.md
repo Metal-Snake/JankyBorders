@@ -12,6 +12,12 @@ listed in the upstream project.
 
 ## [Unreleased]
 
+### Fixed
+
+- Minimizing a window hides its border as soon as the window starts to shrink
+  into the Dock, instead of after the animation; restoring it from the Dock
+  shows the border only once the window is back in place.
+
 ## [2.3.0] - 2026-12-04
 
 ### Added

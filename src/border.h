@@ -109,6 +109,9 @@ struct border {
   // The application reported the window destroyed, which comes before the
   // close animation and the SkyLight notifications (see close_observer.h).
   bool closing;
+  // Non-zero while WindowServer animates the window into or out of the Dock:
+  // the id of that animation (see windows_dock_animation_begin).
+  uint32_t dock_animation_id;
 
   uint64_t sid;
   uint32_t wid;

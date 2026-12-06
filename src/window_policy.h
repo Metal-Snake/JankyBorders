@@ -9,6 +9,9 @@
 #define WINDOW_TAG_STICKY        (1ULL << 11)
 #define WINDOW_TAG_IGNORES_CYCLE (1ULL << 18)
 #define WINDOW_TAG_MODAL         (1ULL << 31)
+// Set by WindowServer while it animates the window into the Dock (minimize)
+// or out of it (restore); seen on macOS 27.
+#define WINDOW_TAG_DOCK_ANIMATION (1ULL << 34)
 
 static inline bool window_policy_is_suitable(uint64_t tags,
                                              uint64_t attributes,

@@ -13,6 +13,10 @@
 #define EVENT_WINDOW_TITLE   1322
 #define EVENT_WINDOW_CREATE  1325
 #define EVENT_WINDOW_DESTROY 1326
+// A WindowServer window animation (minimize, restore, full screen) begins
+// or ends; the payload starts with a uint32_t id shared by both events.
+#define EVENT_ANIMATION_BEGIN 1327
+#define EVENT_ANIMATION_END   1328
 
 #define EVENT_SPACE_CHANGE   1401
 

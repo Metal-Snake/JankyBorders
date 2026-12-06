@@ -764,7 +764,8 @@ static bool windows_window_focus(struct table* windows, uint32_t wid) {
     target->needs_redraw = true;
     struct settings* target_settings = border_get_settings(target);
     bool intentionally_hidden = border_settings_hidden(target_settings)
-                                || target->closing;
+                                || target->closing
+                                || target->dock_animation_id;
     if (intentionally_hidden) {
       border_hide(target);
     } else if (!border_update(target, true)) {
@@ -828,6 +829,59 @@ void windows_window_unhide(struct table* windows, uint32_t wid) {
     if (border->focused) {
       windows_adaptive_schedule_border(border,
                                        ADAPTIVE_FOCUS_DEBOUNCE_MS);
+    }
+  }
+}
+
+// WindowServer sends the hide notification of a minimized window only when
+// the genie animation into the Dock has ended, and the unhide notification of
+// a restored window when the animation out of the Dock begins. The border
+// therefore stayed on screen while its window shrank into the Dock, and
+// appeared at the window's final place while the window still grew out of
+// it. The animation begin notification names no window, but WindowServer
+// tags the animated window at that moment, so the border is hidden for the
+// whole animation instead.
+void windows_dock_animation_begin(struct table* windows,
+                                  uint32_t animation_id) {
+  for (int i = 0; i < windows->capacity; ++i) {
+    for (struct bucket* bucket = windows->buckets[i];
+         bucket;
+         bucket = bucket->next) {
+      struct border* border = bucket->value;
+      if (!border || border->dock_animation_id) continue;
+      uint64_t tags = window_tags(border->cid, border->target_wid);
+      if (!(tags & WINDOW_TAG_DOCK_ANIMATION)) continue;
+
+      debug("Window Dock Animation Begin: %u (%u)\n",
+            border->target_wid,
+            animation_id);
+      pthread_mutex_lock(&border->mutex);
+      border->dock_animation_id = animation_id;
+      pthread_mutex_unlock(&border->mutex);
+      border_hide(border);
+    }
+  }
+}
+
+void windows_dock_animation_end(struct table* windows,
+                                uint32_t animation_id) {
+  for (int i = 0; i < windows->capacity; ++i) {
+    for (struct bucket* bucket = windows->buckets[i];
+         bucket;
+         bucket = bucket->next) {
+      struct border* border = bucket->value;
+      if (!border || border->dock_animation_id != animation_id) continue;
+
+      debug("Window Dock Animation End: %u (%u)\n",
+            border->target_wid,
+            animation_id);
+      pthread_mutex_lock(&border->mutex);
+      border->dock_animation_id = 0;
+      pthread_mutex_unlock(&border->mutex);
+      // A minimized window is ordered out by now and keeps its border
+      // hidden; border_update hides it again in that case.
+      border->needs_redraw = true;
+      border_update(border, true);
     }
   }
 }
