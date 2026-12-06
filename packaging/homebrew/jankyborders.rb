@@ -2,8 +2,8 @@
 class Jankyborders < Formula
   desc "Window border system for macOS with themes and dark/light mode support"
   homepage "https://github.com/Metal-Snake/JankyBorders"
-  url "https://github.com/Metal-Snake/JankyBorders/archive/refs/tags/v2.3.0.tar.gz"
-  sha256 "cb17b60b1920a8fc784338903c69099b7bf2c8506ed9308625d30921ea75c80f"
+  url "https://github.com/Metal-Snake/JankyBorders/archive/refs/tags/v2.3.1.tar.gz"
+  sha256 "d9e75dc413972a84c67a1af816f4322fa14ab566ba1df9f4d0e90c40e8034b87"
   license "GPL-3.0-only"
   head "https://github.com/Metal-Snake/JankyBorders.git", branch: "main"
 
