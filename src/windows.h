@@ -15,6 +15,11 @@ void windows_window_hide(struct table* windows, uint32_t wid);
 void windows_window_unhide(struct table* windows, uint32_t wid);
 void windows_dock_animation_begin(struct table* windows, uint32_t animation_id);
 void windows_dock_animation_end(struct table* windows, uint32_t animation_id);
+// Frames to watch a new window, and a window after a focus change in its
+// application, which comes just before Finder zooms a closing window.
+#define ZOOM_WATCH_OPEN_TICKS 20
+#define ZOOM_WATCH_CLOSE_TICKS 20
+void windows_watch_zoom(uint32_t wid, int ticks);
 void windows_window_move(struct table* windows, uint32_t wid);
 bool windows_window_create(struct table* windows, uint32_t wid, uint64_t sid);
 // borders flash: colour, number of blinks and length of one blink (on and

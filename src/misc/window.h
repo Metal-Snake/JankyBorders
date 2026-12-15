@@ -35,6 +35,21 @@ static inline uint64_t window_tags(int cid, uint32_t wid) {
   return tags;
 }
 
+// Whether the window is drawn scaled, i.e. covers a different size on screen
+// than its frame: Finder zooms its windows from and to the folder icon this
+// way. The frame stays unchanged meanwhile, and no notification is sent.
+static inline bool window_drawn_scaled(int cid, uint32_t wid) {
+  CGRect frame = CGRectNull;
+  CGRect on_screen = CGRectNull;
+  if (SLSGetWindowBounds(cid, wid, &frame) != kCGErrorSuccess
+      || SLSGetScreenRectForWindow(cid, wid, &on_screen) != kCGErrorSuccess) {
+    return false;
+  }
+  // A point of tolerance for rounding of the transformed rectangle.
+  return fabs(frame.size.width - on_screen.size.width) > 1.5
+         || fabs(frame.size.height - on_screen.size.height) > 1.5;
+}
+
 enum front_window_resolution_status {
   FRONT_WINDOW_RESOLUTION_RESOLVED,
   FRONT_WINDOW_RESOLUTION_COMPLETE_NONE,

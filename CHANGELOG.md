@@ -12,6 +12,13 @@ listed in the upstream project.
 
 ## [Unreleased]
 
+### Fixed
+
+- Finder windows that zoom from their folder icon when they open, or back
+  into it when they close (e.g. a folder on the desktop), no longer show their
+  border at full size during that animation. Hiding it at the start of the
+  close animation needs the Accessibility permission.
+
 ## [2.3.1] - 2026-12-06
 
 ### Fixed

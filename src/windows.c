@@ -638,6 +638,8 @@ static bool windows_window_create_internal(struct table* windows,
                 radius_reported ? "" : " (not reported, fallback)");
           border->target_wid = wid;
           border->sid = sid;
+          // A Finder window may still be zooming from its folder icon.
+          if (window_created) windows_watch_zoom(wid, ZOOM_WATCH_OPEN_TICKS);
           // Creation only prepares an unfocused helper. The central resolver
           // is the sole authority that commits focus after the active helper
           // has been drawn and placed successfully.
@@ -765,7 +767,8 @@ static bool windows_window_focus(struct table* windows, uint32_t wid) {
     struct settings* target_settings = border_get_settings(target);
     bool intentionally_hidden = border_settings_hidden(target_settings)
                                 || target->closing
-                                || target->dock_animation_id;
+                                || target->dock_animation_id
+                                || target->zooming;
     if (intentionally_hidden) {
       border_hide(target);
     } else if (!border_update(target, true)) {
@@ -831,6 +834,62 @@ void windows_window_unhide(struct table* windows, uint32_t wid) {
                                        ADAPTIVE_FOCUS_DEBOUNCE_MS);
     }
   }
+}
+
+// Finder zooms a window from its folder icon when it opens and back into it
+// when it closes, if the icon is visible (e.g. on the desktop). It scales the
+// window for that, which changes neither its frame nor sends a notification,
+// so the border was drawn at full size while the window was still small. A
+// zoom watch therefore checks the window every frame for a short time after
+// the events that can start a zoom (see windows_watch_zoom) and keeps the
+// border hidden while the window is drawn scaled.
+#define ZOOM_WATCH_INTERVAL_MS 16
+// Upper bound for one zoom, so a window that stays scaled gets its border
+// back (the zoom itself takes about 0.2 s).
+#define ZOOM_WATCH_MAX_TICKS 120
+
+static void windows_zoom_check(uint32_t wid) {
+  struct border* border = table_find(&g_windows, &wid);
+  if (!border) return;
+
+  bool scaled = window_drawn_scaled(SLSMainConnectionID(), wid);
+  if (border->zoom_watch_ticks > 0) border->zoom_watch_ticks--;
+  // Give up on a window that stays scaled.
+  if (border->zoom_watch_ticks == 0) scaled = false;
+
+  if (scaled != border->zooming) {
+    debug("Window Zoom %s: %u\n", scaled ? "Begin" : "End", wid);
+    pthread_mutex_lock(&border->mutex);
+    border->zooming = scaled;
+    pthread_mutex_unlock(&border->mutex);
+    if (scaled) {
+      border_hide(border);
+      // Watch until the zoom has ended (or the window is gone).
+      border->zoom_watch_ticks = ZOOM_WATCH_MAX_TICKS;
+    } else {
+      border->zoom_watch_ticks = 0;
+      border->needs_redraw = true;
+      border_update(border, true);
+    }
+  }
+
+  if (border->zoom_watch_ticks > 0) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
+                                 ZOOM_WATCH_INTERVAL_MS * NSEC_PER_MSEC),
+                   dispatch_get_main_queue(), ^{
+      windows_zoom_check(wid);
+    });
+  }
+}
+
+// Checks the window wid now and then every frame for ticks frames, or longer
+// while it is drawn scaled. Main thread only.
+void windows_watch_zoom(uint32_t wid, int ticks) {
+  struct border* border = table_find(&g_windows, &wid);
+  if (!border || ticks <= 0) return;
+  bool running = border->zoom_watch_ticks > 0;
+  if (ticks > border->zoom_watch_ticks) border->zoom_watch_ticks = ticks;
+  if (!running) windows_zoom_check(wid);
 }
 
 // WindowServer sends the hide notification of a minimized window only when

@@ -112,6 +112,12 @@ struct border {
   // Non-zero while WindowServer animates the window into or out of the Dock:
   // the id of that animation (see windows_dock_animation_begin).
   uint32_t dock_animation_id;
+  // The window is drawn scaled (see window_drawn_scaled), e.g. while Finder
+  // zooms it from or to its folder icon.
+  bool zooming;
+  // Remaining checks of the running zoom watch (see windows_watch_zoom); 0
+  // when none runs.
+  int zoom_watch_ticks;
 
   uint64_t sid;
   uint32_t wid;

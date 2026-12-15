@@ -19,6 +19,9 @@ extern CGError SLSNewConnection(int zero, int *cid);
 extern CGError SLSReleaseConnection(int cid);
 extern CGError SLSWindowIsOrderedIn(int cid, uint32_t wid, bool* shown);
 extern CGError SLSGetWindowBounds(int cid, uint32_t wid, CGRect *frame);
+// The area the window covers on screen, with the transform an application
+// may apply to it (e.g. while it zooms from or to an icon).
+extern CGError SLSGetScreenRectForWindow(int cid, uint32_t wid, CGRect *rect);
 extern CGError CGSNewRegionWithRect(CGRect *rect, CFTypeRef *outRegion);
 extern CGError CGSNewRegionWithRectList(const CGRect *rects, int count, CFTypeRef *outRegion);
 extern CGError CGSDiffRegion(CFTypeRef region, CFTypeRef subtracted, CFTypeRef *outRegion);

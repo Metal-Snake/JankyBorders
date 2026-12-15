@@ -618,7 +618,8 @@ bool border_update_internal(struct border* border, struct settings* settings) {
   if (border->external_proxy_wid) return true;
   if (border_settings_hidden(settings)
       || border->closing
-      || border->dock_animation_id) {
+      || border->dock_animation_id
+      || border->zooming) {
     border_hide(border);
     return false;
   }
@@ -916,6 +917,7 @@ void border_unhide(struct border* border) {
   if (border_settings_hidden(settings)
       || border->closing
       || border->dock_animation_id
+      || border->zooming
       || border->too_small
       || border->external_proxy_wid
       || (!border->sticky && !is_space_visible(border->cid, border->sid))) {

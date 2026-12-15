@@ -4,6 +4,7 @@
 #include "misc/ax.h"
 #include "misc/extern.h"
 #include "misc/helpers.h"
+#include "windows.h"
 #include <pthread.h>
 
 extern struct table g_windows;
@@ -83,6 +84,14 @@ static void close_observer_callback(AXObserverRef observer,
   (void)observer;
   (void)element;
   if (CFStringCompare(notification,
+                      kAXFocusedUIElementChangedNotification,
+                      0) == kCFCompareEqualTo) {
+    // The focus leaves a closing window just before Finder zooms it into
+    // its folder icon (see windows_watch_zoom).
+    if (watched.wid) windows_watch_zoom(watched.wid, ZOOM_WATCH_CLOSE_TICKS);
+    return;
+  }
+  if (CFStringCompare(notification,
                       kAXUIElementDestroyedNotification,
                       0) != kCFCompareEqualTo) {
     return;
@@ -156,6 +165,7 @@ void close_observer_track(uint32_t wid) {
 
   // One observer per application; a new one when the focus moves to
   // another application.
+  bool new_observer = false;
   if (pid != watched.pid) {
     close_observer_remove_observer();
     AXObserverRef observer = NULL;
@@ -169,6 +179,7 @@ void close_observer_track(uint32_t wid) {
                        kCFRunLoopDefaultMode);
     watched.observer = observer;
     watched.pid = pid;
+    new_observer = true;
   }
 
   // A hanging application must not block borders: every call below waits at
@@ -176,6 +187,13 @@ void close_observer_track(uint32_t wid) {
   AXUIElementRef app = AXUIElementCreateApplication(pid);
   if (!app) return;
   AXUIElementSetMessagingTimeout(app, AX_MESSAGING_TIMEOUT_SECONDS);
+  // Removed together with the observer.
+  if (new_observer) {
+    AXObserverAddNotification(watched.observer,
+                              app,
+                              kAXFocusedUIElementChangedNotification,
+                              NULL);
+  }
   AXUIElementRef window = close_observer_copy_window(app, wid);
   CFRelease(app);
   if (!window) return;
