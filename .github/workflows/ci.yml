@@ -29,8 +29,8 @@ concurrency:
 
 jobs:
   build-and-test:
-    name: macOS 26 build and tests
-    runs-on: macos-26
+    name: macOS 15 build and tests
+    runs-on: macos-15
     timeout-minutes: 15
 
     steps:
