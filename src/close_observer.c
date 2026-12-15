@@ -20,10 +20,22 @@ static struct {
   pid_t pid;
   AXObserverRef observer;
   AXUIElementRef window;
+  // The window's close button: it reports a value change when it is
+  // clicked, just before Finder zooms the window into its folder icon.
+  AXUIElementRef close_button;
   uint32_t wid;
 } watched;
 
 static void close_observer_unwatch_window(void) {
+  if (watched.close_button) {
+    if (watched.observer) {
+      AXObserverRemoveNotification(watched.observer,
+                                   watched.close_button,
+                                   kAXValueChangedNotification);
+    }
+    CFRelease(watched.close_button);
+    watched.close_button = NULL;
+  }
   if (watched.window) {
     if (watched.observer) {
       AXObserverRemoveNotification(watched.observer,
@@ -83,11 +95,15 @@ static void close_observer_callback(AXObserverRef observer,
                                     void* context) {
   (void)observer;
   (void)element;
+  // The focus leaves a window closed with a key, and the close button of a
+  // window closed with the mouse changes its value, just before Finder zooms
+  // the window into its folder icon (see windows_watch_zoom).
   if (CFStringCompare(notification,
                       kAXFocusedUIElementChangedNotification,
-                      0) == kCFCompareEqualTo) {
-    // The focus leaves a closing window just before Finder zooms it into
-    // its folder icon (see windows_watch_zoom).
+                      0) == kCFCompareEqualTo
+      || CFStringCompare(notification,
+                         kAXValueChangedNotification,
+                         0) == kCFCompareEqualTo) {
     if (watched.wid) windows_watch_zoom(watched.wid, ZOOM_WATCH_CLOSE_TICKS);
     return;
   }
@@ -208,4 +224,21 @@ void close_observer_track(uint32_t wid) {
   }
   watched.window = window;
   watched.wid = wid;
+
+  CFTypeRef close_button = NULL;
+  if (AXUIElementCopyAttributeValue(window,
+                                    kAXCloseButtonAttribute,
+                                    &close_button) == kAXErrorSuccess
+      && close_button) {
+    if (CFGetTypeID(close_button) == AXUIElementGetTypeID()
+        && AXObserverAddNotification(watched.observer,
+                                     (AXUIElementRef)close_button,
+                                     kAXValueChangedNotification,
+                                     (void*)(uintptr_t)wid)
+           == kAXErrorSuccess) {
+      watched.close_button = (AXUIElementRef)close_button;
+    } else {
+      CFRelease(close_button);
+    }
+  }
 }

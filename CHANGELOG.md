@@ -12,6 +12,12 @@ listed in the upstream project.
 
 ## [Unreleased]
 
+### Fixed
+
+- The border of a Finder window closed with its close button (the red one)
+  now also disappears when the window starts to zoom into its folder icon;
+  2.3.2 only handled windows closed with the keyboard.
+
 ## [2.3.2] - 2026-12-15
 
 ### Fixed

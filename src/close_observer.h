@@ -11,7 +11,8 @@
 //
 // Watches the window wid (the focused one) for that notification; 0 stops
 // watching. It also starts a zoom watch (see windows_watch_zoom) when the
-// focus inside the application changes, which comes just before Finder zooms
-// a closing window into its folder icon. Does nothing without the accessibility permission, then the
+// focus inside the application changes or the window's close button is
+// clicked, which come just before Finder zooms a closing window into its
+// folder icon. Does nothing without the accessibility permission, then the
 // SkyLight notifications remain the only signal. Main thread only.
 void close_observer_track(uint32_t wid);
