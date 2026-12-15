@@ -12,6 +12,8 @@ listed in the upstream project.
 
 ## [Unreleased]
 
+## [2.3.2] - 2026-12-15
+
 ### Fixed
 
 - Finder windows that zoom from their folder icon when they open, or back
@@ -200,7 +202,8 @@ listed in the upstream project.
 - Malformed commands from other processes are rejected instead of corrupting the
   settings.
 
-[unreleased]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.1...HEAD
+[unreleased]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.2...HEAD
+[2.3.2]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.1...v2.3.2
 [2.3.1]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/Metal-Snake/JankyBorders/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Metal-Snake/JankyBorders/compare/v2.1.0...v2.2.0

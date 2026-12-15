@@ -2,7 +2,7 @@
 
 #define MAJOR 2
 #define MINOR 3
-#define PATCH 1
+#define PATCH 2
 
 #define BORDERS_VERSION_TEXT(value) #value
 #define BORDERS_VERSION_STRING(major, minor, patch) \
