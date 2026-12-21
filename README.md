@@ -38,8 +38,11 @@ focused window more reliably and hides the border of a closing window at once.
 macOS ties the permission to the exact program file, so every update loses it.
 The service therefore asks for it once per program file, that is once after
 each update: macOS shows a dialog that leads to System Settings › Privacy &
-Security › Accessibility (called *Device Control and Data Access* on macOS
-27). Switch `borders` on there; it is used at once, without a restart.
+Security › Accessibility; on macOS 27 the list is called *Device Control and
+Data Access*, and since macOS 27.3 *System & App Protection Override* (the
+list now called *Accessibility* is only for assistive apps such as screen
+readers). Switch `borders` on there; it is used at once, without a restart.
+If it is not listed, add it with `+` › *Recently Requested*.
 Entries for older versions no longer apply and can be removed with `–`.
 
 Three lines in `~/.config/borders/config` control this (`a11y` is the usual

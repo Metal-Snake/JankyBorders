@@ -380,7 +380,8 @@ _<config>/config_
 	file, so an update loses it; borders asks once per program file, so
 	once after each update. macOS shows a dialog that leads to System
 	Settings › Privacy & Security › Accessibility (Device Control and Data
-	Access on macOS 27). Once granted, the permission is used without a
+	Access on macOS 27, System & App Protection Override since macOS 27.3).
+	Once granted, the permission is used without a
 	restart. The log shows whether the running service has it ("no
 	accessibility permission" or "accessibility permission granted").
 
