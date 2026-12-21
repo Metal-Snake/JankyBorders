@@ -227,18 +227,24 @@ This fork is tested on macOS 27.
 	again, or the defaults when there is none.
 
 *--screen-capture-status*
-	Prints whether screen-recording permission is granted. This utility exits
-	without starting a border instance or requesting Accessibility permission.
+	Prints whether the screen-recording permission is granted. macOS checks
+	the application the command runs in, so typed in a terminal this is the
+	terminal's permission, not the one of the *borders* service. This utility
+	exits without starting a border instance or requesting Accessibility
+	permission.
 
 *--request-screen-capture*
-	Explicitly asks macOS for the screen-recording permission used by
-	_adaptive_color=active_ and _adaptive_color=focus_. This utility exits
-	without starting a border instance or requesting Accessibility permission.
-	After granting access in System Settings, restart *borders*. A normal start
-	never invokes this option, so login does not trigger the prompt. macOS
-	attaches the permission to the binary or to the application that starts it
-	(for example the terminal). While _adaptive_color_ is disabled, this
-	permission is not needed.
+	Asks macOS for the screen-recording permission used by
+	_adaptive_color=active_ and _adaptive_color=focus_, again for the
+	application the command runs in (for example the terminal). This utility
+	exits without starting a border instance or requesting Accessibility
+	permission. A normal start never invokes this option, so login does not
+	trigger the prompt. The *borders* service needs a permission of its own:
+	switch *borders* on in System Settings › Privacy & Security › Screen &
+	System Audio Recording and restart it; with _adaptive_color_ on, the
+	service logs "screen capture permission is not granted" while it is
+	missing. While _adaptive_color_ is disabled, and in builds without it,
+	this permission is not needed.
 
 If an instance of *borders* is already running, subsequent invocations will
 update the existing process with the new arguments.

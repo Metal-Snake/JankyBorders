@@ -12,6 +12,16 @@ listed in the upstream project.
 
 ## [Unreleased]
 
+### Fixed
+
+- `borders --screen-capture-status` and `borders --request-screen-capture`
+  say that they report the permission of the application they run in (e.g.
+  the terminal), not the one of the borders service, and how to give the
+  service its own. The service's log no longer suggests
+  `--request-screen-capture` for a missing permission.
+- The man page and README name the list for the accessibility permission on
+  macOS 27.3: *System & App Protection Override*.
+
 ## [2.3.4] - 2026-12-21
 
 ### Fixed

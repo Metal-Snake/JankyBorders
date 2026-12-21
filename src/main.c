@@ -10,6 +10,7 @@
 #include "misc/ax.h"
 #include "misc/yabai.h"
 #include "screen_capture.h"
+#include "adaptive_color.h"
 #include "config_commands.h"
 #include "config_file.h"
 #include "config_convert.h"
@@ -577,6 +578,27 @@ static void reload_watch_start(void) {
   theme_watch_update();
 }
 
+// macOS checks and grants the screen capture permission for the
+// "responsible" application of a process. For a command typed in a terminal
+// that is the terminal application, not the borders program, so these
+// commands cannot tell whether the borders service has the permission. The
+// output says so; the service logs a missing permission itself.
+#define SCREEN_CAPTURE_SUBJECT_NOTE \
+  "(macOS checks the application this command runs in, e.g. the terminal)"
+#define SCREEN_CAPTURE_SERVICE_NOTE \
+  "The borders service has a permission of its own: switch it on for " \
+  "borders in System Settings > Privacy & Security > Screen & System Audio " \
+  "Recording. When adaptive_color is on and it is missing, the service " \
+  "writes \"screen capture permission is not granted\" to its error log.\n" \
+  SCREEN_CAPTURE_BUILD_NOTE
+#if ADAPTIVE_COLOR_ENABLED
+#define SCREEN_CAPTURE_BUILD_NOTE ""
+#else
+#define SCREEN_CAPTURE_BUILD_NOTE \
+  "adaptive_color, the only option that needs it, is switched off in this " \
+  "build, so this borders does not need the permission.\n"
+#endif
+
 static int screen_capture_command(const char* option) {
   enum screen_capture_permission_status status =
       screen_capture_permission_status();
@@ -584,9 +606,13 @@ static int screen_capture_command(const char* option) {
     const char* value = status == SCREEN_CAPTURE_PERMISSION_GRANTED
                         ? "granted"
                         : status == SCREEN_CAPTURE_PERMISSION_DENIED
-                          ? "denied"
+                          ? "not granted"
                           : "unsupported";
-    fprintf(stdout, "Screen capture permission: %s\n", value);
+    fprintf(stdout,
+            "Screen capture permission of this command: %s\n"
+            SCREEN_CAPTURE_SUBJECT_NOTE "\n"
+            SCREEN_CAPTURE_SERVICE_NOTE,
+            value);
     return EXIT_SUCCESS;
   }
 
@@ -599,13 +625,18 @@ static int screen_capture_command(const char* option) {
     status = screen_capture_permission_status();
   }
   if (status == SCREEN_CAPTURE_PERMISSION_GRANTED) {
-    fprintf(stdout, "Screen capture permission: granted\n");
+    fprintf(stdout,
+            "Screen capture permission of this command: granted\n"
+            SCREEN_CAPTURE_SUBJECT_NOTE "\n"
+            SCREEN_CAPTURE_SERVICE_NOTE);
   } else {
     fprintf(stdout,
-            "Screen capture permission is not granted yet. Enable borders (or "
-            "the application that starts it) in System Settings > Privacy & "
-            "Security > Screen & System Audio Recording, then restart "
-            "borders.\n");
+            "Screen capture permission of this command: not granted yet\n"
+            SCREEN_CAPTURE_SUBJECT_NOTE "\n"
+            "Switch it on in System Settings > Privacy & Security > Screen & "
+            "System Audio Recording, then restart borders when it runs from "
+            "there.\n"
+            SCREEN_CAPTURE_SERVICE_NOTE);
   }
   return EXIT_SUCCESS;
 }

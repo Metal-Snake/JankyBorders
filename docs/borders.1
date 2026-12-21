@@ -271,20 +271,26 @@ again, or the defaults when there is none.\&
 .RE
 \fB\-\-screen\-capture\-status\fR
 .RS 4
-Prints whether screen\-recording permission is granted.\& This utility exits
-without starting a border instance or requesting Accessibility permission.\&
+Prints whether the screen\-recording permission is granted.\& macOS checks
+the application the command runs in, so typed in a terminal this is the
+terminal'\&s permission, not the one of the \fBborders\fR service.\& This utility
+exits without starting a border instance or requesting Accessibility
+permission.\&
 .PP
 .RE
 \fB\-\-request\-screen\-capture\fR
 .RS 4
-Explicitly asks macOS for the screen\-recording permission used by
-\fIadaptive_color=active\fR and \fIadaptive_color=focus\fR.\& This utility exits
-without starting a border instance or requesting Accessibility permission.\&
-After granting access in System Settings, restart \fBborders\fR.\& A normal start
-never invokes this option, so login does not trigger the prompt.\& macOS
-attaches the permission to the binary or to the application that starts it
-(for example the terminal).\& While \fIadaptive_color\fR is disabled, this
-permission is not needed.\&
+Asks macOS for the screen\-recording permission used by
+\fIadaptive_color=active\fR and \fIadaptive_color=focus\fR, again for the
+application the command runs in (for example the terminal).\& This utility
+exits without starting a border instance or requesting Accessibility
+permission.\& A normal start never invokes this option, so login does not
+trigger the prompt.\& The \fBborders\fR service needs a permission of its own:
+switch \fBborders\fR on in System Settings › Privacy & Security › Screen &
+System Audio Recording and restart it; with \fIadaptive_color\fR on, the
+service logs "screen capture permission is not granted" while it is
+missing.\& While \fIadaptive_color\fR is disabled, and in builds without it,
+this permission is not needed.\&
 .PP
 .RE
 If an instance of \fBborders\fR is already running, subsequent invocations will
