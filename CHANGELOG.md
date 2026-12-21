@@ -12,6 +12,8 @@ listed in the upstream project.
 
 ## [Unreleased]
 
+## [2.3.4] - 2026-12-21
+
 ### Fixed
 
 - Moving the focused window onto another display no longer leaves its border
@@ -216,7 +218,8 @@ listed in the upstream project.
 - Malformed commands from other processes are rejected instead of corrupting the
   settings.
 
-[unreleased]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.3...HEAD
+[unreleased]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.4...HEAD
+[2.3.4]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.3...v2.3.4
 [2.3.3]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.2...v2.3.3
 [2.3.2]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.1...v2.3.2
 [2.3.1]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.0...v2.3.1
