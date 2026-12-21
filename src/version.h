@@ -1,8 +1,8 @@
 #pragma once
 
 #define MAJOR 2
-#define MINOR 3
-#define PATCH 4
+#define MINOR 4
+#define PATCH 0
 
 #define BORDERS_VERSION_TEXT(value) #value
 #define BORDERS_VERSION_STRING(major, minor, patch) \

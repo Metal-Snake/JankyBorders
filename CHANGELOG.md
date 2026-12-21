@@ -12,6 +12,8 @@ listed in the upstream project.
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-21
+
 ### Added
 
 - `borders status` asks the running service for its version, its program
@@ -239,7 +241,8 @@ listed in the upstream project.
 - Malformed commands from other processes are rejected instead of corrupting the
   settings.
 
-[unreleased]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.4...HEAD
+[unreleased]: https://github.com/Metal-Snake/JankyBorders/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.4...v2.4.0
 [2.3.4]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.3...v2.3.4
 [2.3.3]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.2...v2.3.3
 [2.3.2]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.1...v2.3.2
