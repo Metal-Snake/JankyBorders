@@ -14,9 +14,7 @@ JankyBorders - A window border system for macOS
 
 *borders theme* [_--preview_ | _--no-preview_]
 
-*borders --screen-capture-status*
-
-*borders --request-screen-capture*
+*borders status*
 
 # DESCRIPTION
 
@@ -226,25 +224,24 @@ This fork is tested on macOS 27.
 	_--clear_ removes the theme setting and loads the deprecated bordersrc
 	again, or the defaults when there is none.
 
-*--screen-capture-status*
-	Prints whether the screen-recording permission is granted. macOS checks
-	the application the command runs in, so typed in a terminal this is the
-	terminal's permission, not the one of the *borders* service. This utility
-	exits without starting a border instance or requesting Accessibility
-	permission.
+*status*
+	Asks the running *borders* service for its version, its program file and
+	whether it has the Accessibility permission (in builds with
+	_adaptive_color_ also the screen-recording permission), and prints the
+	answer. macOS grants these permissions per program file and checks a
+	command typed in a terminal against the terminal, so only the service
+	itself can tell. Never starts an instance; exits with an error when none
+	is running or it does not answer (a service older than this command).
 
-*--request-screen-capture*
-	Asks macOS for the screen-recording permission used by
-	_adaptive_color=active_ and _adaptive_color=focus_, again for the
-	application the command runs in (for example the terminal). This utility
-	exits without starting a border instance or requesting Accessibility
-	permission. A normal start never invokes this option, so login does not
-	trigger the prompt. The *borders* service needs a permission of its own:
-	switch *borders* on in System Settings › Privacy & Security › Screen &
-	System Audio Recording and restart it; with _adaptive_color_ on, the
-	service logs "screen capture permission is not granted" while it is
-	missing. While _adaptive_color_ is disabled, and in builds without it,
-	this permission is not needed.
+*--screen-capture-status*, *--request-screen-capture*
+	Only in builds with _adaptive_color_ (see the README), the only feature
+	that needs the screen-recording permission. They check or request the
+	permission for the application they run in, for example the terminal,
+	not for the *borders* service, which needs it for itself: switch
+	*borders* on in System Settings › Privacy & Security › Screen & System
+	Audio Recording and restart it, then check with *borders status*. They
+	exit without starting an instance; a normal start never asks, so login
+	does not trigger the prompt.
 
 If an instance of *borders* is already running, subsequent invocations will
 update the existing process with the new arguments.

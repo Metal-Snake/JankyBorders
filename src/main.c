@@ -34,8 +34,14 @@ extern char** environ;
 #define HELP_OPT_LONG "--help"
 #define HELP_OPT_SHRT "-h"
 
+#define STATUS_COMMAND "status"
+// How long borders status waits for the service's answer.
+#define STATUS_TIMEOUT_MS 2000
+
+#if ADAPTIVE_COLOR_ENABLED
 #define SCREEN_CAPTURE_STATUS_OPT "--screen-capture-status"
 #define SCREEN_CAPTURE_REQUEST_OPT "--request-screen-capture"
+#endif
 
 // Resolved via dlsym because of availability
 CFArrayRef (* JBSLSWindowIteratorGetCornerRadii)(CFTypeRef) = NULL;
@@ -317,10 +323,20 @@ static void service_restart_if_updated(const char* client_version,
   free(arguments);
 }
 
-static void message_handler(void* data, uint32_t len) {
+static void service_status_text(char* text, size_t text_size);
+
+static void message_handler(void* data, uint32_t len,
+                            char* reply, size_t reply_size) {
   char** arguments = NULL;
   int argument_count = 0;
   if (!mach_decode_arguments(data, len, &arguments, &argument_count)) return;
+  // borders status is a request: it carries a reply port and only asks.
+  if (reply && argument_count == 1
+      && strcmp(arguments[0], STATUS_COMMAND) == 0) {
+    service_status_text(reply, reply_size);
+    free(arguments);
+    return;
+  }
   char client_version[32] = "";
   int skip = client_version_take(argument_count, arguments, client_version,
                                  sizeof(client_version));
@@ -578,6 +594,7 @@ static void reload_watch_start(void) {
   theme_watch_update();
 }
 
+#if ADAPTIVE_COLOR_ENABLED
 // macOS checks and grants the screen capture permission for the
 // "responsible" application of a process. For a command typed in a terminal
 // that is the terminal application, not the borders program, so these
@@ -589,15 +606,8 @@ static void reload_watch_start(void) {
   "The borders service has a permission of its own: switch it on for " \
   "borders in System Settings > Privacy & Security > Screen & System Audio " \
   "Recording. When adaptive_color is on and it is missing, the service " \
-  "writes \"screen capture permission is not granted\" to its error log.\n" \
-  SCREEN_CAPTURE_BUILD_NOTE
-#if ADAPTIVE_COLOR_ENABLED
-#define SCREEN_CAPTURE_BUILD_NOTE ""
-#else
-#define SCREEN_CAPTURE_BUILD_NOTE \
-  "adaptive_color, the only option that needs it, is switched off in this " \
-  "build, so this borders does not need the permission.\n"
-#endif
+  "writes \"screen capture permission is not granted\" to its error log; " \
+  "borders status shows whether it has the permission.\n"
 
 static int screen_capture_command(const char* option) {
   enum screen_capture_permission_status status =
@@ -638,6 +648,68 @@ static int screen_capture_command(const char* option) {
             "there.\n"
             SCREEN_CAPTURE_SERVICE_NOTE);
   }
+  return EXIT_SUCCESS;
+}
+#endif
+
+// The answer of the running service to borders status: its own view of the
+// permissions, which macOS grants per program file. A command typed in a
+// terminal would only see the terminal's permissions.
+static void service_status_text(char* text, size_t text_size) {
+  char program[PATH_MAX];
+  const char* program_file = g_executable_path[0]
+                             && realpath(g_executable_path, program)
+                             ? program
+                             : g_executable_path;
+  const char* accessibility = !g_a11y
+      ? "not used (a11y=off in the config file)"
+      : AXIsProcessTrusted()
+        ? "granted"
+        : "not granted (switch borders on in System Settings > Privacy & "
+          "Security > System & App Protection Override; Accessibility on "
+          "macOS before 27)";
+  int written = snprintf(text, text_size,
+                         "%s running as process %d\n"
+                         "Program file: %s\n"
+                         "Accessibility permission: %s\n",
+                         BORDERS_VERSION_OUTPUT, (int)getpid(),
+                         program_file[0] ? program_file : "unknown",
+                         accessibility);
+#if ADAPTIVE_COLOR_ENABLED
+  if (written > 0 && (size_t)written < text_size) {
+    snprintf(text + written, text_size - (size_t)written,
+             "Screen capture permission: %s\n",
+             screen_capture_permission_allowed() ? "granted" : "not granted");
+  }
+#else
+  (void)written;
+#endif
+}
+
+// borders status: asks the running service and prints its answer.
+static int status_command(void) {
+  mach_port_t port = mach_get_bs_port(BS_NAME);
+  if (!port) {
+    fprintf(stderr, "borders is not running\n");
+    return EXIT_FAILURE;
+  }
+
+  char* request[] = { STATUS_COMMAND };
+  void* message = NULL;
+  uint32_t length = 0;
+  char reply[MACH_REPLY_MAX];
+  bool answered = mach_encode_arguments(1, request, &message, &length)
+                  && mach_send_request(port, message, length, reply,
+                                       sizeof(reply), STATUS_TIMEOUT_MS)
+                  && reply[0];
+  free(message);
+  mach_port_deallocate(mach_task_self(), port);
+  if (!answered) {
+    fprintf(stderr, "The running borders service did not answer; it is "
+                    "older than %s or busy\n", BORDERS_VERSION);
+    return EXIT_FAILURE;
+  }
+  fputs(reply, stdout);
   return EXIT_SUCCESS;
 }
 
@@ -713,6 +785,12 @@ int main(int argc, char** argv) {
     exit(EXIT_SUCCESS);
   }
 
+  // borders status only asks the running service; it never starts one.
+  if (argc == 2 && strcmp(argv[1], STATUS_COMMAND) == 0) {
+    return status_command();
+  }
+
+#if ADAPTIVE_COLOR_ENABLED
   // Permission utilities must remain usable without starting an instance or
   // prompting for Accessibility access. A normal start never passes either
   // option, so login cannot trigger the screen-capture prompt.
@@ -721,6 +799,7 @@ int main(int argc, char** argv) {
           || strcmp(argv[1], SCREEN_CAPTURE_REQUEST_OPT) == 0)) {
     return screen_capture_command(argv[1]);
   }
+#endif
 
   if (!parse_settings_scope_is_valid(argc - 1, argv + 1)) {
     fprintf(stderr,

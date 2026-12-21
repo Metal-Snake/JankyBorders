@@ -53,9 +53,10 @@ short form of *accessibility*):
   it, so borders remembers the program it asked for. Remove the line to be
   asked again at the next start.
 
-The log tells whether the running service has the permission: look for
-`no accessibility permission` or `accessibility permission granted` in
-`$(brew --prefix)/var/log/jankyborders/borders.out.log`.
+`borders status` asks the running service whether it has the permission
+(a check in the terminal would only see the terminal's permissions). The log
+tells it as well: look for `no accessibility permission` or `accessibility
+permission granted` in `$(brew --prefix)/var/log/jankyborders/borders.out.log`.
 
 ### Build from source
 
@@ -336,8 +337,9 @@ once borders has taken a screen capture, macOS ignores the relative ordering
 of its border windows, so borders stay behind other applications' windows.
 `adaptive_color=off` is still accepted. The code is still present; build with
 `make clean && make EXTRA_CFLAGS=-DADAPTIVE_COLOR_ENABLED=1` to try it. The
-man page describes the modes and the screen-recording permission they need
-(`borders --screen-capture-status`, `borders --request-screen-capture`).
+man page describes the modes and the screen-recording permission they need;
+only such a build has `borders --screen-capture-status` and
+`borders --request-screen-capture`.
 
 ## Documentation
 

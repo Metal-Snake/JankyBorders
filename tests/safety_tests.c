@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -595,11 +596,114 @@ static void test_hashtable_fail_closed(void) {
   table_free(&table);
 }
 
+static void* drop_one_request(void* argument) {
+  mach_port_t port = (mach_port_t)(uintptr_t)argument;
+  union {
+    struct mach_message message;
+    uint8_t storage[sizeof(struct mach_message)
+                    + sizeof(mach_msg_max_trailer_t)];
+  } incoming = { 0 };
+  assert(mach_msg(&incoming.message.header, MACH_RCV_MSG, 0,
+                  sizeof(incoming), port, MACH_MSG_TIMEOUT_NONE,
+                  MACH_PORT_NULL) == KERN_SUCCESS);
+  mach_msg_destroy(&incoming.message.header);
+  return NULL;
+}
+
+static bool mach_send_payload_for_test_drop(mach_port_t port, void* payload,
+                                            uint32_t payload_size) {
+  pthread_t thread;
+  assert(pthread_create(&thread, NULL, drop_one_request,
+                        (void*)(uintptr_t)port) == 0);
+  char reply[64] = "unchanged";
+  bool answered = mach_send_request(port, payload, payload_size, reply,
+                                    sizeof(reply), 5000);
+  pthread_join(thread, NULL);
+  return !answered && reply[0] == '\0';
+}
+
+// A request travels with a send-once reply port; the server callback hands
+// the handler a reply buffer and answers through that port.
+void mach_message_callback(CFMachPortRef port, void* data, CFIndex size,
+                           void* context);
+
+static MACH_HANDLER(reply_test_handler) {
+  assert(len > 0 && message);
+  if (reply) snprintf(reply, reply_size, "answer");
+}
+
+static MACH_HANDLER(silent_test_handler) {
+  (void)message;
+  (void)len;
+  assert(!reply && reply_size == 0);
+}
+
+static void* serve_one_request(void* argument) {
+  mach_port_t port = (mach_port_t)(uintptr_t)argument;
+  union {
+    struct mach_message message;
+    uint8_t storage[sizeof(struct mach_message)
+                    + sizeof(mach_msg_max_trailer_t)];
+  } incoming = { 0 };
+  assert(mach_msg(&incoming.message.header, MACH_RCV_MSG, 0,
+                  sizeof(incoming), port, MACH_MSG_TIMEOUT_NONE,
+                  MACH_PORT_NULL) == KERN_SUCCESS);
+  struct mach_server server = { .handler = reply_test_handler };
+  mach_message_callback(NULL, &incoming, incoming.message.header.msgh_size,
+                        &server);
+  return NULL;
+}
+
+static void test_mach_request_reply(void) {
+  mach_port_t task = mach_task_self();
+  mach_port_t port = MACH_PORT_NULL;
+  assert(mach_port_allocate(task, MACH_PORT_RIGHT_RECEIVE, &port)
+         == KERN_SUCCESS);
+  assert(mach_port_insert_right(task, port, port, MACH_MSG_TYPE_MAKE_SEND)
+         == KERN_SUCCESS);
+
+  char* request[] = { "status" };
+  void* payload = NULL;
+  uint32_t payload_size = 0;
+  assert(mach_encode_arguments(1, request, &payload, &payload_size));
+
+  pthread_t server_thread;
+  assert(pthread_create(&server_thread, NULL, serve_one_request,
+                        (void*)(uintptr_t)port) == 0);
+  char reply[64];
+  assert(mach_send_request(port, payload, payload_size, reply,
+                           sizeof(reply), 2000));
+  assert(strcmp(reply, "answer") == 0);
+  pthread_join(server_thread, NULL);
+
+  // A server that drops the request without answering (an older version)
+  // destroys the reply right: the client returns at once, unanswered.
+  assert(mach_send_payload_for_test_drop(port, payload, payload_size));
+
+  // A plain message gets no reply buffer.
+  assert(mach_send_message(port, payload, payload_size));
+  union {
+    struct mach_message message;
+    uint8_t storage[sizeof(struct mach_message)
+                    + sizeof(mach_msg_max_trailer_t)];
+  } incoming = { 0 };
+  assert(mach_msg(&incoming.message.header, MACH_RCV_MSG, 0,
+                  sizeof(incoming), port, MACH_MSG_TIMEOUT_NONE,
+                  MACH_PORT_NULL) == KERN_SUCCESS);
+  struct mach_server server = { .handler = silent_test_handler };
+  mach_message_callback(NULL, &incoming, incoming.message.header.msgh_size,
+                        &server);
+
+  free(payload);
+  mach_dispose_port(task, &port);
+}
+
 int main(void) {
   test_argument_codec();
   test_outer_mach_validation();
   test_invalid_mach_message_cleanup();
   test_owned_mach_port_cleanup();
+  test_mach_request_reply();
   test_filter_scope();
   test_cfnumber_arrays();
   test_hashtable_fail_closed();

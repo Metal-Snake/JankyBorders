@@ -12,13 +12,24 @@ listed in the upstream project.
 
 ## [Unreleased]
 
-### Fixed
+### Added
+
+- `borders status` asks the running service for its version, its program
+  file and whether it has the Accessibility permission, and prints the
+  answer. macOS grants permissions per program file, so a check in the
+  terminal could only report the terminal's.
+
+### Removed
 
 - `borders --screen-capture-status` and `borders --request-screen-capture`
-  say that they report the permission of the application they run in (e.g.
-  the terminal), not the one of the borders service, and how to give the
-  service its own. The service's log no longer suggests
-  `--request-screen-capture` for a missing permission.
+  exist only in builds with `adaptive_color`, the only feature that needs
+  the screen-recording permission. They reported and requested the
+  permission of the terminal, not of the borders service; they now say so.
+
+### Fixed
+
+- The service's log no longer suggests `--request-screen-capture` for a
+  missing screen-recording permission.
 - The man page and README name the list for the accessibility permission on
   macOS 27.3: *System & App Protection Override*.
 

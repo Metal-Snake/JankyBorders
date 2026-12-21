@@ -34,16 +34,24 @@ mach_port_t mach_get_bs_port(const char* bs_name) {
   return port;
 }
 
-bool mach_send_message(mach_port_t port, void* message, uint32_t len) {
+// Sends the payload out of line; reply_port, when set, receives a
+// send-once right the server answers with.
+static bool mach_send_payload(mach_port_t port,
+                              void* message,
+                              uint32_t len,
+                              mach_port_t reply_port) {
   if (!message || !port || len == 0 || len > MACH_MESSAGE_MAX_PAYLOAD) {
     return false;
   }
 
   struct mach_message msg = { 0 };
   msg.header.msgh_remote_port = port;
+  msg.header.msgh_local_port = reply_port;
   msg.header.msgh_bits = MACH_MSGH_BITS_SET(MACH_MSG_TYPE_COPY_SEND
                                             & MACH_MSGH_BITS_REMOTE_MASK,
-                                            0,
+                                            reply_port
+                                            ? MACH_MSG_TYPE_MAKE_SEND_ONCE
+                                            : 0,
                                             0,
                                             MACH_MSGH_BITS_COMPLEX       );
 
@@ -63,6 +71,83 @@ bool mach_send_message(mach_port_t port, void* message, uint32_t len) {
                   MACH_PORT_NULL,
                   MACH_MSG_TIMEOUT_NONE,
                   MACH_PORT_NULL             ) == KERN_SUCCESS;
+}
+
+bool mach_send_message(mach_port_t port, void* message, uint32_t len) {
+  return mach_send_payload(port, message, len, MACH_PORT_NULL);
+}
+
+bool mach_send_request(mach_port_t port,
+                       void* message,
+                       uint32_t len,
+                       char* reply,
+                       size_t reply_size,
+                       uint32_t timeout_ms) {
+  if (!reply || reply_size == 0) return false;
+  reply[0] = '\0';
+
+  mach_port_name_t task = mach_task_self();
+  mach_port_t reply_port = MACH_PORT_NULL;
+  if (mach_port_allocate(task, MACH_PORT_RIGHT_RECEIVE, &reply_port)
+      != KERN_SUCCESS) {
+    return false;
+  }
+
+  bool answered = false;
+  if (mach_send_payload(port, message, len, reply_port)) {
+    // Room for the reply plus the trailer the kernel appends. A server
+    // that drops the request without answering destroys the send-once
+    // right; the kernel then delivers a short notification instead, which
+    // fails the size check below.
+    struct {
+      struct mach_reply_message message;
+      mach_msg_trailer_t trailer;
+    } received = { 0 };
+    kern_return_t result = mach_msg(&received.message.header,
+                                    MACH_RCV_MSG | MACH_RCV_TIMEOUT,
+                                    0,
+                                    sizeof(received),
+                                    reply_port,
+                                    timeout_ms,
+                                    MACH_PORT_NULL);
+    if (result == KERN_SUCCESS) {
+      mach_msg_header_t* header = &received.message.header;
+      if (header->msgh_size == sizeof(struct mach_reply_message)
+          && !(header->msgh_bits & MACH_MSGH_BITS_COMPLEX)
+          && received.message.length < MACH_REPLY_MAX) {
+        size_t length = received.message.length;
+        if (length >= reply_size) length = reply_size - 1;
+        memcpy(reply, received.message.text, length);
+        reply[length] = '\0';
+        answered = true;
+      }
+      mach_msg_destroy(header);
+    }
+  }
+
+  mach_port_mod_refs(task, reply_port, MACH_PORT_RIGHT_RECEIVE, -1);
+  return answered;
+}
+
+// Answers a request through the send-once right it carried, which the
+// send consumes.
+static void mach_send_reply(mach_port_t reply_port, const char* text) {
+  struct mach_reply_message reply = { 0 };
+  size_t length = strnlen(text, MACH_REPLY_MAX - 1);
+  reply.header.msgh_bits = MACH_MSGH_BITS_SET(MACH_MSG_TYPE_MOVE_SEND_ONCE,
+                                              0, 0, 0);
+  reply.header.msgh_remote_port = reply_port;
+  reply.header.msgh_size = sizeof(reply);
+  reply.length = (uint32_t)length;
+  memcpy(reply.text, text, length);
+  // A client that gave up waiting has no receiver any more; never block.
+  mach_msg(&reply.header,
+           MACH_SEND_MSG | MACH_SEND_TIMEOUT,
+           sizeof(reply),
+           0,
+           MACH_PORT_NULL,
+           0,
+           MACH_PORT_NULL);
 }
 
 bool mach_message_get_payload(void* data,
@@ -199,9 +284,28 @@ void mach_message_callback(CFMachPortRef port, void* data, CFIndex size, void* c
     return;
   }
 
+  // A request carries a send-once right for the answer in its reply
+  // (on receipt: remote) port.
+  mach_msg_header_t* header = data;
+  mach_port_t reply_port = MACH_MSGH_BITS_REMOTE(header->msgh_bits)
+                           == MACH_MSG_TYPE_PORT_SEND_ONCE
+                           ? header->msgh_remote_port
+                           : MACH_PORT_NULL;
+  char reply[MACH_REPLY_MAX] = "";
+
   struct mach_server* mach_server = context;
   if (mach_server && mach_server->handler) {
-    mach_server->handler(payload, payload_size);
+    mach_server->handler(payload,
+                         payload_size,
+                         reply_port ? reply : NULL,
+                         reply_port ? sizeof(reply) : 0);
+  }
+  if (reply_port) {
+    // Always answer, so the client does not wait for its timeout; the send
+    // consumes the right, so the destroy below must not release it again.
+    mach_send_reply(reply_port, reply);
+    header->msgh_remote_port = MACH_PORT_NULL;
+    header->msgh_bits &= ~MACH_MSGH_BITS_REMOTE_MASK;
   }
   mach_destroy_received_message(data, (size_t)size);
 }

@@ -21,9 +21,7 @@ JankyBorders \- A window border system for macOS
 .PP
 \fBborders theme\fR [\fI\-\-preview\fR | \fI\-\-no\-preview\fR]
 .PP
-\fBborders \-\-screen\-capture\-status\fR
-.PP
-\fBborders \-\-request\-screen\-capture\fR
+\fBborders status\fR
 .PP
 .SH DESCRIPTION
 .PP
@@ -269,28 +267,27 @@ their folder, e.\&g.\& \fIhacker/gibson\fR.\& Built\-in themes are named
 again, or the defaults when there is none.\&
 .PP
 .RE
-\fB\-\-screen\-capture\-status\fR
+\fBstatus\fR
 .RS 4
-Prints whether the screen\-recording permission is granted.\& macOS checks
-the application the command runs in, so typed in a terminal this is the
-terminal'\&s permission, not the one of the \fBborders\fR service.\& This utility
-exits without starting a border instance or requesting Accessibility
-permission.\&
+Asks the running \fBborders\fR service for its version, its program file and
+whether it has the Accessibility permission (in builds with
+\fIadaptive_color\fR also the screen\-recording permission), and prints the
+answer.\& macOS grants these permissions per program file and checks a
+command typed in a terminal against the terminal, so only the service
+itself can tell.\& Never starts an instance; exits with an error when none
+is running or it does not answer (a service older than this command).\&
 .PP
 .RE
-\fB\-\-request\-screen\-capture\fR
+\fB\-\-screen\-capture\-status\fR, \fB\-\-request\-screen\-capture\fR
 .RS 4
-Asks macOS for the screen\-recording permission used by
-\fIadaptive_color=active\fR and \fIadaptive_color=focus\fR, again for the
-application the command runs in (for example the terminal).\& This utility
-exits without starting a border instance or requesting Accessibility
-permission.\& A normal start never invokes this option, so login does not
-trigger the prompt.\& The \fBborders\fR service needs a permission of its own:
-switch \fBborders\fR on in System Settings › Privacy & Security › Screen &
-System Audio Recording and restart it; with \fIadaptive_color\fR on, the
-service logs "screen capture permission is not granted" while it is
-missing.\& While \fIadaptive_color\fR is disabled, and in builds without it,
-this permission is not needed.\&
+Only in builds with \fIadaptive_color\fR (see the README), the only feature
+that needs the screen\-recording permission.\& They check or request the
+permission for the application they run in, for example the terminal,
+not for the \fBborders\fR service, which needs it for itself: switch
+\fBborders\fR on in System Settings › Privacy & Security › Screen & System
+Audio Recording and restart it, then check with \fBborders status\fR.\& They
+exit without starting an instance; a normal start never asks, so login
+does not trigger the prompt.\&
 .PP
 .RE
 If an instance of \fBborders\fR is already running, subsequent invocations will
