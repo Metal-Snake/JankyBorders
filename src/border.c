@@ -669,6 +669,13 @@ bool border_update_internal(struct border* border, struct settings* settings) {
   // Space. Space moves are asynchronous on recent macOS versions, so merely
   // submitting the move is not evidence that the border can be seen yet. A
   // cached target SID is likewise insufficient during a display transition.
+  //
+  // While the helper is on its way, it stays ordered out. When the target
+  // Space is known, the helper still gets its new frame first: WindowServer
+  // does not move a window to the Space of another display while its frame
+  // is still on the old display, so a window dragged onto another display
+  // would otherwise never get its border back.
+  bool awaiting_space = false;
   if (border->focused) {
     uint64_t helper_sid = border->is_proxy || border->sticky
                           ? 0
@@ -678,13 +685,13 @@ bool border_update_internal(struct border* border, struct settings* settings) {
                                       target_space_known,
                                       border->sid,
                                       helper_sid)) {
-      if (target_space_known && border->sid) {
-        window_recover_to_space(cid, border->wid, border->sid);
-      }
-      // Until the helper arrives, its old frame would stay behind on the
-      // previous display; hide it rather than show a border without window.
+      debug("Border %u waits for Space %llu (helper on %llu)\n",
+            border->target_wid,
+            (unsigned long long)border->sid,
+            (unsigned long long)helper_sid);
       border_hide(border);
-      return false;
+      if (!target_space_known || !border->sid) return false;
+      awaiting_space = true;
     }
   }
 
@@ -762,10 +769,18 @@ bool border_update_internal(struct border* border, struct settings* settings) {
                                   helper_sub_level);
   SLSTransactionOrderWindow(transaction,
                             border->wid,
-                            border->effective_order,
+                            awaiting_space ? 0 : border->effective_order,
                             border->target_wid);
   SLSTransactionCommit(transaction, 0);
   CFRelease(transaction);
+
+  if (awaiting_space) {
+    // The helper now sits at the window's new frame, so the move to the
+    // target Space can succeed. Report failure: the border is not shown
+    // yet, and the next refresh orders it in once the helper has arrived.
+    window_recover_to_space(cid, border->wid, border->sid);
+    goto update_cleanup;
+  }
 
   uint64_t set_tags = (1ULL << 1) | (1ULL << 9);
   uint64_t clear_tags = 0;
