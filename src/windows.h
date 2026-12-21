@@ -20,7 +20,9 @@ void windows_dock_animation_end(struct table* windows, uint32_t animation_id);
 #define ZOOM_WATCH_OPEN_TICKS 20
 #define ZOOM_WATCH_CLOSE_TICKS 20
 void windows_watch_zoom(uint32_t wid, int ticks);
-void windows_window_move(struct table* windows, uint32_t wid);
+// Returns true when the move took the window to another Space, e.g. onto
+// another display, so the caller can schedule the follow-up refreshes.
+bool windows_window_move(struct table* windows, uint32_t wid);
 bool windows_window_create(struct table* windows, uint32_t wid, uint64_t sid);
 // borders flash: colour, number of blinks and length of one blink (on and
 // off) in milliseconds, set in the config file.

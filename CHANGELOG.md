@@ -12,6 +12,12 @@ listed in the upstream project.
 
 ## [Unreleased]
 
+### Fixed
+
+- Moving the focused window onto another display no longer leaves its border
+  behind on the old display; the border follows the window once macOS has
+  moved it to the new display.
+
 ## [2.3.3] - 2026-12-15
 
 ### Fixed

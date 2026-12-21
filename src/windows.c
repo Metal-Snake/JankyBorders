@@ -809,9 +809,12 @@ static bool windows_window_focus(struct table* windows, uint32_t wid) {
   return true;
 }
 
-void windows_window_move(struct table* windows, uint32_t wid) {
+bool windows_window_move(struct table* windows, uint32_t wid) {
   struct border* border = table_find(windows, &wid);
-  if (border) border_move(border);
+  if (!border) return false;
+  uint64_t previous_sid = border->sid;
+  border_move(border);
+  return border->sid != previous_sid;
 }
 
 void windows_window_hide(struct table* windows, uint32_t wid) {

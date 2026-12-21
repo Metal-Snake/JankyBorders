@@ -233,7 +233,13 @@ static void window_modify_handler(uint32_t event,
 
   if (event == EVENT_WINDOW_MOVE) {
     debug("Window Move: %d\n", wid);
-    windows_window_move(windows, wid);
+    if (windows_window_move(windows, wid)) {
+      // The window reached another display (each has its own Space). The
+      // border's helper window follows asynchronously, and the drag may end
+      // before it arrives, so no further move event would redraw the border.
+      // The bounded space refresh retries the migration and redraws it.
+      events_schedule_space_refresh();
+    }
   } else if (event == EVENT_WINDOW_RESIZE) {
     debug("Window Resize: %d\n", wid);
     windows_window_resize(windows, wid);

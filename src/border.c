@@ -681,6 +681,9 @@ bool border_update_internal(struct border* border, struct settings* settings) {
       if (target_space_known && border->sid) {
         window_recover_to_space(cid, border->wid, border->sid);
       }
+      // Until the helper arrives, its old frame would stay behind on the
+      // previous display; hide it rather than show a border without window.
+      border_hide(border);
       return false;
     }
   }
