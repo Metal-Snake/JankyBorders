@@ -37,12 +37,13 @@ borders works without the Accessibility permission, but with it, it finds the
 focused window more reliably and hides the border of a closing window at once.
 macOS ties the permission to the exact program file, so every update loses it.
 The service therefore asks for it once per program file, that is once after
-each update: macOS shows a dialog that leads to System Settings › Privacy &
-Security › Accessibility; on macOS 27 the list is called *Device Control and
-Data Access*, and since macOS 27.3 *System & App Protection Override* (the
-list now called *Accessibility* is only for assistive apps such as screen
-readers). Switch `borders` on there; it is used at once, without a restart.
-If it is not listed, add it with `+` › *Recently Requested*.
+each update. Up to macOS 27.2 a dialog leads to System Settings › Privacy &
+Security › Accessibility (on macOS 27 called *Device Control and Data
+Access*). macOS 27.3 shows no dialog; the list is now called *System & App
+Protection Override* (the one now called *Accessibility* is only for
+assistive apps such as screen readers), and borders appears there under `+` ›
+*Recently Requested*. Switch `borders` on; it is used at once, without a
+restart, and `borders status` shows whether the service has it.
 Entries for older versions no longer apply and can be removed with `–`.
 
 Three lines in `~/.config/borders/config` control this (`a11y` is the usual

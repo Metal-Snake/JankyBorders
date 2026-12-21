@@ -12,6 +12,13 @@ listed in the upstream project.
 
 ## [Unreleased]
 
+### Changed
+
+- `borders status` explains how to switch on a missing Accessibility
+  permission, and README and man page say that macOS 27.3 asks without a
+  dialog: borders appears under `+` › *Recently Requested* in *System & App
+  Protection Override*.
+
 ## [2.4.0] - 2026-12-21
 
 ### Added

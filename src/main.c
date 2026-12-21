@@ -665,9 +665,12 @@ static void service_status_text(char* text, size_t text_size) {
       ? "not used (a11y=off in the config file)"
       : AXIsProcessTrusted()
         ? "granted"
-        : "not granted (switch borders on in System Settings > Privacy & "
-          "Security > System & App Protection Override; Accessibility on "
-          "macOS before 27)";
+        : "not granted\n"
+          "  Switch borders on in System Settings > Privacy & Security >\n"
+          "  System & App Protection Override (Accessibility before macOS\n"
+          "  27). If it is not listed, add it with + > Recently Requested.\n"
+          "  If it is not there either, remove the a11y_asked line from\n"
+          "  ~/.config/borders/config and restart borders, so it asks again";
   int written = snprintf(text, text_size,
                          "%s running as process %d\n"
                          "Program file: %s\n"
