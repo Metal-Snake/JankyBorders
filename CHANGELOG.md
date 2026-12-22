@@ -16,8 +16,17 @@ listed in the upstream project.
 
 - `borders status` explains how to switch on a missing Accessibility
   permission, and README and man page say that macOS 27.3 asks without a
-  dialog: borders appears under `+` › *Recently Requested* in *System & App
-  Protection Override*.
+  dialog: borders appears under `+` › _Recently Requested_ in _System & App
+  Protection Override_.
+
+### Fixed
+
+- Some windows kept their borders in native fullscreen with `order=above`,
+  while others didn't. Borders in fullscreen are now always hidden. Windows
+  in Split View keep theirs.
+- A window that leaves native fullscreen could sometimes get square borders
+  even when another style was selected. The corner radius is now read again
+  on every update.
 
 ## [2.4.0] - 2026-12-21
 
@@ -40,7 +49,7 @@ listed in the upstream project.
 - The service's log no longer suggests `--request-screen-capture` for a
   missing screen-recording permission.
 - The man page and README name the list for the accessibility permission on
-  macOS 27.3: *System & App Protection Override*.
+  macOS 27.3: _System & App Protection Override_.
 
 ## [2.3.4] - 2026-12-21
 

@@ -13,25 +13,68 @@ static inline bool window_suitable(CFTypeRef iterator) {
   return window_policy_is_suitable(tags, attributes, parent_wid);
 }
 
-static inline uint64_t window_tags(int cid, uint32_t wid) {
-  uint64_t tags = 0;
+// Loaded via dlsym in main.c
+extern CFArrayRef (*JBSLSWindowIteratorGetCornerRadii)(CFTypeRef);
+
+// The corner radius the window server reports for the iterator's window; 0 is
+// a valid answer (square window). It changes while the window lives: a window
+// in native fullscreen reports 0, and its own radius again once it has left
+// fullscreen, so it must not be read only once.
+static inline bool window_iterator_corner_radius(CFTypeRef iterator,
+                                                 double* radius) {
+  if (!JBSLSWindowIteratorGetCornerRadii) return false;
+  bool reported = false;
+  CFArrayRef radii_ref = JBSLSWindowIteratorGetCornerRadii(iterator);
+  if (radii_ref && CFArrayGetCount(radii_ref) > 0) {
+    CFNumberRef value = CFArrayGetValueAtIndex(radii_ref, 0);
+    if (value && CFGetTypeID(value) == CFNumberGetTypeID()) {
+      reported = CFNumberGetValue(value, kCFNumberDoubleType, radius);
+    }
+  }
+  // Despite "Get" in its name, this returns a new array on every call
+  // (checked on macOS 27: different object, retain count 1), so the caller
+  // owns it and must release it.
+  if (radii_ref) CFRelease(radii_ref);
+  return reported;
+}
+
+// Reads the window's tags and, if radius_reported is not NULL, its corner
+// radius with one query. Returns false if the window server does not know
+// the window; *tags is then 0 and the radius is left alone.
+static inline bool window_query_tags_and_radius(int cid,
+                                                uint32_t wid,
+                                                uint64_t* tags,
+                                                bool* radius_reported,
+                                                double* radius) {
+  bool found = false;
+  *tags = 0;
   CFArrayRef window_ref = cfarray_of_cfnumbers(&wid,
                                                sizeof(uint32_t),
                                                1,
                                                kCFNumberSInt32Type);
-  if (!window_ref) return 0;
+  if (!window_ref) return false;
   CFTypeRef query = SLSWindowQueryWindows(cid, window_ref, 0x0);
   if (query) {
     CFTypeRef iterator = SLSWindowQueryResultCopyWindows(query);
     if (iterator
         && SLSWindowIteratorGetCount(iterator) > 0
         && SLSWindowIteratorAdvance(iterator)     ) {
-      tags = SLSWindowIteratorGetTags(iterator);
+      found = true;
+      *tags = SLSWindowIteratorGetTags(iterator);
+      if (radius_reported) {
+        *radius_reported = window_iterator_corner_radius(iterator, radius);
+      }
     }
     if (iterator) CFRelease(iterator);
     CFRelease(query);
   }
   CFRelease(window_ref);
+  return found;
+}
+
+static inline uint64_t window_tags(int cid, uint32_t wid) {
+  uint64_t tags = 0;
+  window_query_tags_and_radius(cid, wid, &tags, NULL, NULL);
   return tags;
 }
 

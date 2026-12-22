@@ -82,6 +82,19 @@ static inline struct border_corner_radii border_geometry_corner_radii(
   };
 }
 
+// Whether the window spans the full width of its display, as a window in
+// native fullscreen does. The height is not compared: on a display with a
+// notch macOS keeps the strip under the menu bar free, so the window starts
+// below it. Split View windows share the width and do not span it.
+static inline bool border_geometry_spans_display_width(CGRect window_frame,
+                                                       CGRect display_frame) {
+  if (CGRectIsNull(display_frame) || CGRectIsEmpty(display_frame)) {
+    return false;
+  }
+  return window_frame.origin.x <= display_frame.origin.x + 1.0
+         && CGRectGetMaxX(window_frame) >= CGRectGetMaxX(display_frame) - 1.0;
+}
+
 static inline double border_geometry_intersection_area(CGRect first_rect,
                                                        CGRect second_rect) {
   CGRect intersection = CGRectIntersection(first_rect, second_rect);

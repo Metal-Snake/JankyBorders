@@ -30,6 +30,26 @@ static void test_selects_display_with_largest_intersection(void) {
       CGRectMake(250, 0, 10, 10), displays, 2)));
 }
 
+static void test_fullscreen_window_spans_display_width(void) {
+  // Frames seen on a 1512 x 982 display with a notch: macOS keeps the strip
+  // under the menu bar free, so the fullscreen window starts at y = 33.
+  CGRect display = CGRectMake(0, 0, 1512, 982);
+  CGRect second = CGRectMake(1512, -200, 2560, 1440);
+  assert(border_geometry_spans_display_width(
+      CGRectMake(0, 33, 1512, 949), display));
+  assert(border_geometry_spans_display_width(
+      CGRectMake(1512, -200, 2560, 1440), second));
+  // Split View halves and ordinary windows do not span the width.
+  assert(!border_geometry_spans_display_width(
+      CGRectMake(0, 33, 754, 949), display));
+  assert(!border_geometry_spans_display_width(
+      CGRectMake(758, 33, 754, 949), display));
+  assert(!border_geometry_spans_display_width(
+      CGRectMake(20, 34, 1472, 948), display));
+  assert(!border_geometry_spans_display_width(
+      CGRectMake(0, 33, 1512, 949), CGRectNull));
+}
+
 static void test_position_parser_is_exact(void) {
   enum border_position position = BORDER_POSITION_AUTO;
   assert(border_position_parse("inside", &position));
@@ -208,6 +228,7 @@ static void test_corner_radii_follow_each_inset_edge(void) {
 int main(void) {
   test_position_parser_is_exact();
   test_selects_display_with_largest_intersection();
+  test_fullscreen_window_spans_display_width();
   test_auto_preserves_legacy_geometry_away_from_edges();
   test_auto_insets_each_overflowing_edge();
   test_window_radius_keeps_square_windows_square();

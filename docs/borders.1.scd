@@ -51,6 +51,9 @@ This fork is tested on macOS 27.
 	accepted as short forms. Some positions draw above the window regardless:
 	_inside_ always, _auto_ for edges moved inside at the screen edge.
 
+	Windows in native fullscreen get no border, whatever the order; windows in
+	Split View keep theirs.
+
 *position=<position>*
 	Controls where the border is drawn relative to the window edge. _inside_
 	draws entirely over the window, _center_ (default) straddles the edge with

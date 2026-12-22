@@ -84,5 +84,7 @@ extern CFArrayRef SLSCopyManagedDisplaySpaces(int cid);
 extern CFStringRef SLSCopyManagedDisplayForWindow(int cid, uint32_t wid);
 extern uint64_t SLSManagedDisplayGetCurrentSpace(int cid, CFStringRef uuid);
 extern CFStringRef SLSCopyActiveMenuBarDisplayIdentifier(int cid);
+// Weak: NULL if a macOS release drops it (see space_is_fullscreen).
+extern int SLSSpaceGetType(int cid, uint64_t sid) __attribute__((weak_import));
 
 extern CGError SLSFlushWindowContentRegion(int cid, uint32_t wid, void* dirty);

@@ -56,6 +56,9 @@ This fork is tested on macOS 27.
 > are accepted as short forms. Some positions draw above the window
 > regardless: *inside* always, *auto* for edges moved inside at the
 > screen edge.
+>
+> Windows in native fullscreen get no border, whatever the order;
+> windows in Split View keep theirs.
 
 **position=\<position\>**
 

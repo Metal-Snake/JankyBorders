@@ -157,6 +157,18 @@ static bool border_calculate_bounds(struct border* border, CGRect* frame, struct
   }
 
   border->target_bounds = window_frame;
+  // A window in native fullscreen gets no border; windows in Split View,
+  // which share a fullscreen Space, keep theirs.
+  border->fullscreen = !border->is_proxy
+                       && space_is_fullscreen(border->cid, border->sid)
+                       && border_geometry_spans_display_width(
+                              window_frame,
+                              border_display_frame(window_frame));
+  if (border->fullscreen) {
+    border_hide(border);
+    return false;
+  }
+
   CGRect display_frame = settings->border_position == BORDER_POSITION_AUTO
                          ? border_display_frame(window_frame)
                          : CGRectNull;
@@ -613,6 +625,20 @@ static bool border_refresh_space(struct border* border, bool retry_helpers) {
   return true;
 }
 
+// Takes over the window's current corner radius. A change needs a redraw and
+// a new ring shape, which border_create_ring_region cuts with the radius.
+static void border_set_radius(struct border* border, CGFloat radius) {
+  if (border->radius == radius) return;
+  debug("Window %u: corner radius %.1f -> %.1f\n",
+        border->target_wid,
+        (double)border->radius,
+        (double)radius);
+  border->radius = radius;
+  border->inner_radius = border_window_inner_radius(radius);
+  border->needs_redraw = true;
+  border->frame = CGRectNull;
+}
+
 bool border_update_internal(struct border* border, struct settings* settings) {
   bool target_space_known = border_refresh_space(border, false);
   if (border->external_proxy_wid) return true;
@@ -626,10 +652,24 @@ bool border_update_internal(struct border* border, struct settings* settings) {
 
   int cid = border->cid;
   bool update_succeeded = false;
+  // The corner radius is read on every update, not only when the window is
+  // first seen: it is 0 while the window is in native fullscreen.
+  uint64_t tags = 0;
+  bool radius_reported = false;
+  double reported_radius = 0.0;
+  if (window_query_tags_and_radius(cid,
+                                   border->target_wid,
+                                   &tags,
+                                   &radius_reported,
+                                   &reported_radius)
+      && !border->is_proxy) {
+    border_set_radius(border, border_window_radius(radius_reported,
+                                                   reported_radius));
+  }
+
   CGRect frame;
   if (!border_calculate_bounds(border, &frame, settings)) return false;
 
-  uint64_t tags = window_tags(cid, border->target_wid);
   border->sticky = tags & WINDOW_TAG_STICKY;
   if (!border->sticky && !is_space_visible(cid, border->sid)) return false;
 
@@ -937,6 +977,7 @@ void border_unhide(struct border* border) {
       || border->dock_animation_id
       || border->zooming
       || border->too_small
+      || border->fullscreen
       || border->external_proxy_wid
       || (!border->sticky && !is_space_visible(border->cid, border->sid))) {
     pthread_mutex_unlock(&border->mutex);
