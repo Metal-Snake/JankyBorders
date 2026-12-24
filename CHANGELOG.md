@@ -16,8 +16,8 @@ listed in the upstream project.
 
 - `borders status` explains how to switch on a missing Accessibility
   permission, and README and man page say that macOS 27.3 asks without a
-  dialog: borders appears under `+` › _Recently Requested_ in _System & App
-  Protection Override_.
+  dialog: borders appears under `+` › *Recently Requested* in *System & App
+  Protection Override*.
 
 ### Fixed
 
@@ -49,7 +49,7 @@ listed in the upstream project.
 - The service's log no longer suggests `--request-screen-capture` for a
   missing screen-recording permission.
 - The man page and README name the list for the accessibility permission on
-  macOS 27.3: _System & App Protection Override_.
+  macOS 27.3: *System & App Protection Override*.
 
 ## [2.3.4] - 2026-12-21
 
