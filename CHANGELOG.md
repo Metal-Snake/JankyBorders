@@ -12,6 +12,8 @@ listed in the upstream project.
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-24
+
 ### Changed
 
 - `borders status` explains how to switch on a missing Accessibility
@@ -257,7 +259,8 @@ listed in the upstream project.
 - Malformed commands from other processes are rejected instead of corrupting the
   settings.
 
-[unreleased]: https://github.com/Metal-Snake/JankyBorders/compare/v2.4.0...HEAD
+[unreleased]: https://github.com/Metal-Snake/JankyBorders/compare/v2.4.1...HEAD
+[2.4.1]: https://github.com/Metal-Snake/JankyBorders/compare/v2.4.0...v2.4.1
 [2.4.0]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.4...v2.4.0
 [2.3.4]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.3...v2.3.4
 [2.3.3]: https://github.com/Metal-Snake/JankyBorders/compare/v2.3.2...v2.3.3
