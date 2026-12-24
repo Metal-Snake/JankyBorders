@@ -338,8 +338,6 @@ static void windows_adaptive_schedule_border(struct border* border,
   windows_adaptive_schedule_pump(serial, debounce_ms * ADAPTIVE_NS_PER_MS);
 }
 
-// Loaded via dlsym in main.c
-extern CFArrayRef (*JBSLSWindowIteratorGetCornerRadii)(CFTypeRef);
 
 static bool window_in_list(struct table* list, char* app_name) {
   if (table_find(list, app_name)) return true;
@@ -609,24 +607,11 @@ static bool windows_window_create_internal(struct table* windows,
           }
 
           // Determine window corner radius; 0 is a valid answer (square
-          // window), see border_window_radius.
-          bool radius_reported = false;
+          // window), see border_window_radius. border_update reads it again
+          // on every update.
           double reported_radius = 0.0;
-          if (JBSLSWindowIteratorGetCornerRadii) {
-            CFArrayRef radii_ref = JBSLSWindowIteratorGetCornerRadii(iterator);
-            if (radii_ref && CFArrayGetCount(radii_ref) > 0) {
-              CFNumberRef value = CFArrayGetValueAtIndex(radii_ref, 0);
-              if (value && CFGetTypeID(value) == CFNumberGetTypeID()) {
-                radius_reported = CFNumberGetValue(value,
-                                                   kCFNumberDoubleType,
-                                                   &reported_radius);
-              }
-            }
-            // Despite "Get" in its name, this returns a new array on every
-            // call (checked on macOS 27: different object, retain count 1),
-            // so the caller owns it and must release it.
-            if (radii_ref) CFRelease(radii_ref);
-          }
+          bool radius_reported = window_iterator_corner_radius(
+              iterator, &reported_radius);
           CGFloat radius = border_window_radius(radius_reported,
                                                 reported_radius);
           border->radius = radius;

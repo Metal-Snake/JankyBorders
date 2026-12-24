@@ -105,6 +105,9 @@ struct border {
   bool focused;
   bool needs_redraw;
   bool too_small;
+  // The window is in native fullscreen (see border_calculate_bounds),
+  // so its border stays hidden: with order=above it would cover the window.
+  bool fullscreen;
   bool sticky;
   // The application reported the window destroyed, which comes before the
   // close animation and the SkyLight notifications (see close_observer.h).
