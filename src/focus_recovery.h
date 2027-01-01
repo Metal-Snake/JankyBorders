@@ -110,6 +110,27 @@ static inline enum focus_recovery_resolution focus_recovery_gate_clear(
   return resolution;
 }
 
+enum focus_recovery_ax_answer {
+  // The accessibility API could not answer; ask the WindowServer instead.
+  FOCUS_RECOVERY_AX_UNKNOWN,
+  // The front application's focused window, with its WindowServer id.
+  FOCUS_RECOVERY_AX_WINDOW,
+  // The front application answered, but its focus is on no WindowServer
+  // window: Finder reports the Desktop this way once it is clicked. Its
+  // ordinary windows must not be mistaken for the focused one.
+  FOCUS_RECOVERY_AX_NO_WINDOW,
+};
+
+// Only a successful query is an answer. Errors, kAXErrorNoValue included,
+// stay unknown: applications with little or no accessibility support report
+// them for windows they do have, and the WindowServer still finds those.
+static inline enum focus_recovery_ax_answer focus_recovery_classify_ax(
+    bool query_succeeded,
+    uint32_t wid) {
+  if (!query_succeeded) return FOCUS_RECOVERY_AX_UNKNOWN;
+  return wid ? FOCUS_RECOVERY_AX_WINDOW : FOCUS_RECOVERY_AX_NO_WINDOW;
+}
+
 static inline bool focus_recovery_retry_is_current(
     uint64_t current_generation,
     uint64_t scheduled_generation) {

@@ -25,3 +25,6 @@
 void events_register(int cid);
 void events_schedule_space_refresh(void);
 void events_workspace_did_activate(void);
+// The front application's accessibility API reports that its focused window
+// changed; see close_observer_watch_application.
+void events_focused_window_changed(void);

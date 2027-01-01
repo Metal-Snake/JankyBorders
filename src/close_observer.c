@@ -1,5 +1,6 @@
 #include "close_observer.h"
 #include "border.h"
+#include "events.h"
 #include "hashtable.h"
 #include "misc/ax.h"
 #include "misc/extern.h"
@@ -95,6 +96,12 @@ static void close_observer_callback(AXObserverRef observer,
                                     void* context) {
   (void)observer;
   (void)element;
+  if (CFStringCompare(notification,
+                      kAXFocusedWindowChangedNotification,
+                      0) == kCFCompareEqualTo) {
+    events_focused_window_changed();
+    return;
+  }
   // The focus leaves a window closed with a key, and the close button of a
   // window closed with the mouse changes its value, just before Finder zooms
   // the window into its folder icon (see windows_watch_zoom).
@@ -164,6 +171,49 @@ static AXUIElementRef close_observer_copy_window(AXUIElementRef app,
   return match;
 }
 
+// One observer per application, with its application-wide notifications;
+// a new one when the focus moves to another application. Returns false
+// when there is none for pid.
+static bool close_observer_observe(pid_t pid) {
+  if (pid <= 0) return false;
+  if (pid == watched.pid) return watched.observer != NULL;
+
+  close_observer_remove_observer();
+  AXObserverRef observer = NULL;
+  if (AXObserverCreate(pid, close_observer_callback, &observer)
+          != kAXErrorSuccess
+      || !observer) {
+    return false;
+  }
+  CFRunLoopAddSource(CFRunLoopGetMain(),
+                     AXObserverGetRunLoopSource(observer),
+                     kCFRunLoopDefaultMode);
+  watched.observer = observer;
+  watched.pid = pid;
+
+  // A hanging application must not block borders: every call waits at most
+  // AX_MESSAGING_TIMEOUT_SECONDS. Removed together with the observer.
+  AXUIElementRef app = AXUIElementCreateApplication(pid);
+  if (!app) return true;
+  AXUIElementSetMessagingTimeout(app, AX_MESSAGING_TIMEOUT_SECONDS);
+  AXObserverAddNotification(watched.observer,
+                            app,
+                            kAXFocusedUIElementChangedNotification,
+                            NULL);
+  AXObserverAddNotification(watched.observer,
+                            app,
+                            kAXFocusedWindowChangedNotification,
+                            NULL);
+  CFRelease(app);
+  return true;
+}
+
+void close_observer_watch_application(pid_t pid) {
+  if (!g_a11y || !AXIsProcessTrusted()) return;
+  if (pid != watched.pid) close_observer_unwatch_window();
+  close_observer_observe(pid);
+}
+
 void close_observer_track(uint32_t wid) {
   if (wid && wid == watched.wid) return;
   close_observer_unwatch_window();
@@ -179,37 +229,11 @@ void close_observer_track(uint32_t wid) {
     return;
   }
 
-  // One observer per application; a new one when the focus moves to
-  // another application.
-  bool new_observer = false;
-  if (pid != watched.pid) {
-    close_observer_remove_observer();
-    AXObserverRef observer = NULL;
-    if (AXObserverCreate(pid, close_observer_callback, &observer)
-            != kAXErrorSuccess
-        || !observer) {
-      return;
-    }
-    CFRunLoopAddSource(CFRunLoopGetMain(),
-                       AXObserverGetRunLoopSource(observer),
-                       kCFRunLoopDefaultMode);
-    watched.observer = observer;
-    watched.pid = pid;
-    new_observer = true;
-  }
+  if (!close_observer_observe(pid)) return;
 
-  // A hanging application must not block borders: every call below waits at
-  // most AX_MESSAGING_TIMEOUT_SECONDS.
   AXUIElementRef app = AXUIElementCreateApplication(pid);
   if (!app) return;
   AXUIElementSetMessagingTimeout(app, AX_MESSAGING_TIMEOUT_SECONDS);
-  // Removed together with the observer.
-  if (new_observer) {
-    AXObserverAddNotification(watched.observer,
-                              app,
-                              kAXFocusedUIElementChangedNotification,
-                              NULL);
-  }
   AXUIElementRef window = close_observer_copy_window(app, wid);
   CFRelease(app);
   if (!window) return;

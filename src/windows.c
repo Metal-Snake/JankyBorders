@@ -500,14 +500,31 @@ static enum window_tracking_eligibility windows_window_eligibility(
 
 static struct front_window_resolution windows_resolve_front_window(int cid) {
   if (g_a11y) {
-    uint32_t wid = ax_get_front_window(cid);
-    if (wid) {
+    uint32_t wid = 0;
+    int ax_front_cid = 0;
+    enum focus_recovery_ax_answer answer =
+        ax_get_front_window(cid, &wid, &ax_front_cid);
+    if (answer == FOCUS_RECOVERY_AX_NO_WINDOW) {
+      // The WindowServer fallback would take the front application's
+      // topmost window for the focused one: with Finder's Desktop focused,
+      // that is a Finder window the user has just clicked away from.
+      return (struct front_window_resolution) {
+        .status = FRONT_WINDOW_RESOLUTION_COMPLETE_NONE,
+        .wid = 0,
+        .active_space_wid = 0,
+        .front_cid = ax_front_cid,
+        .candidate_count = 0,
+        .front_reports_no_window = true,
+      };
+    }
+    if (answer == FOCUS_RECOVERY_AX_WINDOW) {
       struct front_window_resolution result = {
         .status = FRONT_WINDOW_RESOLUTION_RESOLVED,
         .wid = wid,
         .active_space_wid = 0,
         .front_cid = 0,
         .candidate_count = 1,
+        .front_reports_no_window = false,
       };
       if (SLSGetWindowOwner(cid, wid, &result.front_cid)
               == kCGErrorSuccess
@@ -1157,6 +1174,24 @@ enum windows_focus_refresh_result windows_refresh_active_window(
         resolution.front_cid,
         resolution.candidate_count,
         allow_clear);
+
+  if (resolution.front_reports_no_window) {
+    // Follow the front application, so the click back into one of its
+    // windows is seen: it raises no front-application event.
+    pid_t front_pid = 0;
+    if (SLSConnectionGetPID(resolution.front_cid, &front_pid)
+            == kCGErrorSuccess) {
+      close_observer_watch_application(front_pid);
+    }
+  }
+
+  if (resolution.front_reports_no_window && !allow_clear) {
+    // A definite answer, like a rejected front window below: retire the
+    // visible focus at once. Removing helpers still waits for the final
+    // probe, which clears through the regular path.
+    windows_retire_visible_focus(windows);
+    return WINDOWS_FOCUS_REFRESH_HELD;
+  }
 
   if (decision == FOCUS_RECOVERY_SELECT) {
     uint32_t front_wid = resolution.wid;
