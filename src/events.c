@@ -313,6 +313,14 @@ static void front_app_handler(uint32_t event,
   events_restart_focus_refresh();
 }
 
+void events_focused_window_changed(void) {
+  // Clicking Finder's Desktop from one of its windows changes neither the
+  // front application nor the order of the windows borders watches, so no
+  // SkyLight notification reports it. Finder reports it here.
+  debug("Focused Window Changed (accessibility)\n");
+  events_restart_focus_refresh();
+}
+
 void events_workspace_did_activate(void) {
   debug("Workspace Application Activated\n");
   events_restart_focus_refresh();

@@ -1175,6 +1175,16 @@ enum windows_focus_refresh_result windows_refresh_active_window(
         resolution.candidate_count,
         allow_clear);
 
+  if (resolution.front_reports_no_window) {
+    // Follow the front application, so the click back into one of its
+    // windows is seen: it raises no front-application event.
+    pid_t front_pid = 0;
+    if (SLSConnectionGetPID(resolution.front_cid, &front_pid)
+            == kCGErrorSuccess) {
+      close_observer_watch_application(front_pid);
+    }
+  }
+
   if (resolution.front_reports_no_window && !allow_clear) {
     // A definite answer, like a rejected front window below: retire the
     // visible focus at once. Removing helpers still waits for the final
