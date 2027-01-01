@@ -106,6 +106,10 @@ struct front_window_resolution {
   uint32_t active_space_wid;
   int front_cid;
   size_t candidate_count;
+  // COMPLETE_NONE from the front application itself (accessibility API):
+  // its focus is on no window, such as Finder's Desktop. Unlike an empty
+  // WindowServer snapshot, it is not a settling state.
+  bool front_reports_no_window;
 };
 
 static inline bool front_window_copy_visible_spaces(int cid,
@@ -293,6 +297,7 @@ static inline struct front_window_resolution resolve_front_window(int cid) {
     .active_space_wid = 0,
     .front_cid = 0,
     .candidate_count = 0,
+    .front_reports_no_window = false,
   };
 
   ProcessSerialNumber psn;

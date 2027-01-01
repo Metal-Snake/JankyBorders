@@ -138,6 +138,19 @@ static void test_ambiguous_snapshot_only_holds_same_front_process(void) {
          == FOCUS_RECOVERY_CLEAR);
 }
 
+static void test_ax_answer_without_window_means_no_focus(void) {
+  // Finder with the Desktop focused: the query succeeds, but the focused
+  // element is no WindowServer window.
+  assert(focus_recovery_classify_ax(true, 0)
+         == FOCUS_RECOVERY_AX_NO_WINDOW);
+  assert(focus_recovery_classify_ax(true, 23707) == FOCUS_RECOVERY_AX_WINDOW);
+  // Failed queries (no permission, timeout, kAXErrorNoValue) fall back to
+  // the WindowServer, whatever id was left behind.
+  assert(focus_recovery_classify_ax(false, 0) == FOCUS_RECOVERY_AX_UNKNOWN);
+  assert(focus_recovery_classify_ax(false, 23707)
+         == FOCUS_RECOVERY_AX_UNKNOWN);
+}
+
 int main(void) {
   test_retry_plan_is_bounded_and_increasing();
   test_stale_retry_generations_are_cancelled();
@@ -151,6 +164,7 @@ int main(void) {
   test_transient_snapshot_holds_confirmed_border();
   test_complete_empty_snapshot_clears_border();
   test_ambiguous_snapshot_only_holds_same_front_process();
+  test_ax_answer_without_window_means_no_focus();
   puts("focus recovery tests passed");
   return 0;
 }

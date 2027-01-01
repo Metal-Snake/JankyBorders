@@ -12,6 +12,14 @@ listed in the upstream project.
 
 ## [Unreleased]
 
+### Fixed
+
+- Clicking the Desktop left the topmost Finder window with the border of the
+  focused window, and with `order=above` that border covered other
+  applications' windows in front of it. With the Accessibility permission,
+  borders now sees that Finder's focus is on the Desktop and shows no focused
+  border.
+
 ## [2.4.1] - 2026-12-24
 
 ### Changed
